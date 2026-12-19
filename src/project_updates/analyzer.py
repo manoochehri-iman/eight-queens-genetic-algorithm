@@ -44,6 +44,85 @@ class GitAnalyzer:
 
         return result.stdout
 
+    def list_commits(
+        self,
+        branch: str = "HEAD",
+        *,
+        limit: int | None = None,
+        since: str | None = None,
+        until: str | None = None,
+    ) -> list[str]:
+        """Return full commit hashes from a Git revision."""
+
+        if not isinstance(branch, str) or not branch.strip():
+            raise ValueError("Branch or revision cannot be empty.")
+
+        if limit is not None:
+            if isinstance(limit, bool) or not isinstance(limit, int):
+                raise TypeError("Limit must be an integer.")
+
+            if limit <= 0:
+                raise ValueError("Limit must be greater than zero.")
+
+        for name, value in (("since", since), ("until", until)):
+            if value is not None:
+                if not isinstance(value, str):
+                    raise TypeError(f"{name} must be a string.")
+
+                if not value.strip():
+                    raise ValueError(f"{name} cannot be empty.")
+
+        # Handle repositories without any commits.
+        if branch == "HEAD":
+            try:
+                result = subprocess.run(
+                    [
+                        "git",
+                        "rev-parse",
+                        "--verify",
+                        "--quiet",
+                        "HEAD^{commit}",
+                    ],
+                    cwd=self.repository_path,
+                    capture_output=True,
+                    text=True,
+                    encoding="utf-8",
+                    errors="replace",
+                    check=False,
+                )
+            except FileNotFoundError as exc:
+                raise GitAnalyzerError(
+                    "Git executable was not found."
+                ) from exc
+
+            if result.returncode != 0:
+                return []
+
+        args = [
+            "log",
+            "--format=%H",
+            "--topo-order",
+        ]
+
+        if limit is not None:
+            args.append(f"-n{limit}")
+
+        if since is not None:
+            args.append(f"--since={since}")
+
+        if until is not None:
+            args.append(f"--until={until}")
+
+        args.append(branch)
+
+        output = self._run_git(*args)
+
+        return [
+            commit_hash
+            for commit_hash in output.splitlines()
+            if commit_hash.strip()
+        ]
+
     def analyze_commit(self, commit_hash: str) -> CommitChange:
         if not commit_hash.strip():
             raise ValueError("Commit hash cannot be empty.")

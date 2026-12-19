@@ -47,6 +47,11 @@ def create_commit(
     return run_git(repository, "rev-parse", "HEAD")
 
 
+# --------------------------------------------------
+# GitAnalyzer initialization
+# --------------------------------------------------
+
+
 def test_analyzer_initializes_with_git_repository(
     git_repository: Path,
 ) -> None:
@@ -60,6 +65,11 @@ def test_analyzer_rejects_non_git_directory(
 ) -> None:
     with pytest.raises(GitAnalyzerError):
         GitAnalyzer(tmp_path)
+
+
+# --------------------------------------------------
+# Single commit analysis
+# --------------------------------------------------
 
 
 def test_analyze_commit_returns_commit_metadata(
@@ -207,3 +217,102 @@ def test_analyze_commit_rejects_unknown_hash(
 
     with pytest.raises(GitAnalyzerError):
         analyzer.analyze_commit("unknown-commit-hash")
+
+
+# --------------------------------------------------
+# Commit history discovery
+# --------------------------------------------------
+
+
+def test_list_commits_returns_hashes_newest_first(
+    git_repository: Path,
+) -> None:
+    first_commit = create_commit(
+        git_repository,
+        "first.py",
+        "first\n",
+        "feat: first commit",
+    )
+
+    second_commit = create_commit(
+        git_repository,
+        "second.py",
+        "second\n",
+        "feat: second commit",
+    )
+
+    analyzer = GitAnalyzer(git_repository)
+
+    results = analyzer.list_commits()
+
+    assert results == [second_commit, first_commit]
+
+
+def test_list_commits_respects_limit(
+    git_repository: Path,
+) -> None:
+    create_commit(
+        git_repository,
+        "first.py",
+        "first\n",
+        "feat: first commit",
+    )
+
+    second_commit = create_commit(
+        git_repository,
+        "second.py",
+        "second\n",
+        "feat: second commit",
+    )
+
+    analyzer = GitAnalyzer(git_repository)
+
+    results = analyzer.list_commits(limit=1)
+
+    assert results == [second_commit]
+
+
+def test_list_commits_returns_empty_list_for_empty_repository(
+    git_repository: Path,
+) -> None:
+    analyzer = GitAnalyzer(git_repository)
+
+    assert analyzer.list_commits() == []
+
+
+def test_list_commits_rejects_empty_branch(
+    git_repository: Path,
+) -> None:
+    analyzer = GitAnalyzer(git_repository)
+
+    with pytest.raises(ValueError):
+        analyzer.list_commits(branch=" ")
+
+
+@pytest.mark.parametrize("limit", [0, -1])
+def test_list_commits_rejects_non_positive_limit(
+    git_repository: Path,
+    limit: int,
+) -> None:
+    analyzer = GitAnalyzer(git_repository)
+
+    with pytest.raises(ValueError):
+        analyzer.list_commits(limit=limit)
+
+
+def test_list_commits_rejects_boolean_limit(
+    git_repository: Path,
+) -> None:
+    analyzer = GitAnalyzer(git_repository)
+
+    with pytest.raises(TypeError):
+        analyzer.list_commits(limit=True)
+
+
+def test_list_commits_rejects_unknown_branch(
+    git_repository: Path,
+) -> None:
+    analyzer = GitAnalyzer(git_repository)
+
+    with pytest.raises(GitAnalyzerError):
+        analyzer.list_commits(branch="unknown-branch")
