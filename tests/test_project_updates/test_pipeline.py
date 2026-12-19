@@ -1,6 +1,9 @@
+import subprocess
+from pathlib import Path
 
 import pytest
 
+from project_updates.analyzer import GitAnalyzerError
 from project_updates.models import (
     ChangeType,
     CommitAnalysis,
@@ -24,6 +27,37 @@ class FakeAnalyzer:
     ) -> list[CommitChange]:
         self.received_hashes = commit_hashes
         return self.commits
+
+
+class FakeHistoryAnalyzer(FakeAnalyzer):
+    """Fake analyzer that can also discover commit hashes from history."""
+
+    def __init__(
+        self,
+        commits: list[CommitChange],
+        history_hashes: list[str],
+    ) -> None:
+        super().__init__(commits)
+        self.history_hashes = history_hashes
+        self.list_commits_calls: list[dict[str, object]] = []
+
+    def list_commits(
+        self,
+        branch: str = "HEAD",
+        *,
+        limit: int | None = None,
+        since: str | None = None,
+        until: str | None = None,
+    ) -> list[str]:
+        self.list_commits_calls.append(
+            {
+                "branch": branch,
+                "limit": limit,
+                "since": since,
+                "until": until,
+            }
+        )
+        return list(self.history_hashes)
 
 
 class FakeClassifier:
@@ -72,6 +106,36 @@ def make_commit(
             ),
         ),
     )
+
+
+def run_git(repository: Path, *args: str) -> None:
+    subprocess.run(
+        [
+            "git",
+            "-c",
+            "user.name=Test Author",
+            "-c",
+            "user.email=test@example.com",
+            "-c",
+            "commit.gpgsign=false",
+            *args,
+        ],
+        cwd=repository,
+        check=True,
+        capture_output=True,
+        text=True,
+    )
+
+
+def commit_file(
+    repository: Path,
+    filename: str,
+    content: str,
+    message: str,
+) -> None:
+    (repository / filename).write_text(content, encoding="utf-8")
+    run_git(repository, "add", filename)
+    run_git(repository, "commit", "-m", message)
 
 
 def test_pipeline_processes_commits_and_builds_report() -> None:
@@ -212,3 +276,146 @@ def test_pipeline_does_not_classify_or_score_when_no_commits_exist() -> None:
 
     assert classifier.classified_commits == []
     assert scorer.scored_commits == []
+
+
+# --- run_from_history -------------------------------------------------------
+
+
+def test_run_from_history_discovers_commits_and_builds_report() -> None:
+    commits = [
+        make_commit("def456", "fix: correct example"),
+        make_commit("abc123"),
+    ]
+    analyzer = FakeHistoryAnalyzer(commits, ["def456", "abc123"])
+    classifier = FakeClassifier(ChangeType.FEATURE)
+    scorer = FakeScorer()
+
+    pipeline = ProjectUpdatePipeline(
+        analyzer=analyzer,
+        classifier=classifier,
+        scorer=scorer,
+    )
+
+    report = pipeline.run_from_history(
+        "feature/example",
+        limit=5,
+        since="2026-01-01",
+        until="2026-02-01",
+    )
+
+    assert isinstance(report, ProjectReport)
+    assert report.total_commits == 2
+    assert analyzer.list_commits_calls == [
+        {
+            "branch": "feature/example",
+            "limit": 5,
+            "since": "2026-01-01",
+            "until": "2026-02-01",
+        }
+    ]
+    assert analyzer.received_hashes == ["def456", "abc123"]
+    assert len(classifier.classified_commits) == 2
+    assert len(scorer.scored_commits) == 2
+
+
+def test_run_from_history_uses_default_arguments() -> None:
+    analyzer = FakeHistoryAnalyzer([], [])
+    pipeline = ProjectUpdatePipeline(analyzer=analyzer)
+
+    pipeline.run_from_history()
+
+    assert analyzer.list_commits_calls == [
+        {
+            "branch": "HEAD",
+            "limit": None,
+            "since": None,
+            "until": None,
+        }
+    ]
+
+
+def test_run_from_history_returns_empty_report_for_empty_history() -> None:
+    analyzer = FakeHistoryAnalyzer([], [])
+    classifier = FakeClassifier(ChangeType.FEATURE)
+    scorer = FakeScorer()
+
+    pipeline = ProjectUpdatePipeline(
+        analyzer=analyzer,
+        classifier=classifier,
+        scorer=scorer,
+    )
+
+    report = pipeline.run_from_history()
+
+    assert report.total_commits == 0
+    assert report.analyses == ()
+    assert classifier.classified_commits == []
+    assert scorer.scored_commits == []
+
+
+def test_run_from_history_propagates_history_discovery_errors() -> None:
+    class FailingHistoryAnalyzer(FakeAnalyzer):
+        def list_commits(self, *args: object, **kwargs: object) -> list[str]:
+            raise ValueError("Limit must be greater than zero.")
+
+    analyzer = FailingHistoryAnalyzer([])
+    pipeline = ProjectUpdatePipeline(analyzer=analyzer)  # type: ignore[arg-type]
+
+    with pytest.raises(ValueError, match="Limit must be greater"):
+        pipeline.run_from_history(limit=0)
+
+    assert analyzer.received_hashes is None
+
+
+def test_run_from_history_rejects_duplicate_discovered_hashes() -> None:
+    analyzer = FakeHistoryAnalyzer([], ["abc123", "abc123"])
+    pipeline = ProjectUpdatePipeline(analyzer=analyzer)
+
+    with pytest.raises(ValueError, match="Duplicate commit hashes"):
+        pipeline.run_from_history()
+
+
+def test_run_from_history_analyzes_real_repository(tmp_path: Path) -> None:
+    run_git(tmp_path, "init")
+    commit_file(tmp_path, "alpha.py", "x = 1\n", "feat: add alpha module")
+    commit_file(tmp_path, "alpha.py", "x = 2\n", "fix: correct alpha value")
+
+    report = ProjectUpdatePipeline(tmp_path).run_from_history()
+
+    assert report.total_commits == 2
+    assert report.total_files_changed == 1
+    assert report.total_insertions == 2
+    assert report.total_deletions == 1
+    assert report.change_type_counts[ChangeType.FEATURE] == 1
+    assert report.change_type_counts[ChangeType.BUG_FIX] == 1
+
+
+def test_run_from_history_respects_commit_limit(tmp_path: Path) -> None:
+    run_git(tmp_path, "init")
+    commit_file(tmp_path, "alpha.py", "x = 1\n", "feat: add alpha module")
+    commit_file(tmp_path, "beta.py", "y = 1\n", "feat: add beta module")
+
+    report = ProjectUpdatePipeline(tmp_path).run_from_history(limit=1)
+
+    assert report.total_commits == 1
+
+
+def test_run_from_history_returns_empty_report_for_empty_repository(
+    tmp_path: Path,
+) -> None:
+    run_git(tmp_path, "init")
+
+    report = ProjectUpdatePipeline(tmp_path).run_from_history()
+
+    assert report.total_commits == 0
+    assert report.analyses == ()
+
+
+def test_run_from_history_rejects_unknown_revision(tmp_path: Path) -> None:
+    run_git(tmp_path, "init")
+    commit_file(tmp_path, "alpha.py", "x = 1\n", "feat: add alpha module")
+
+    pipeline = ProjectUpdatePipeline(tmp_path)
+
+    with pytest.raises(GitAnalyzerError):
+        pipeline.run_from_history("no-such-branch")
