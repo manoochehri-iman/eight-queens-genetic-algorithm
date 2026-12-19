@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 from project_updates.analyzer import GitAnalyzer
@@ -62,3 +61,27 @@ class ProjectUpdatePipeline:
             analyses.append(analysis)
 
         return self.report_builder.build(analyses)
+
+    def run_from_history(
+        self,
+        branch: str = "HEAD",
+        *,
+        limit: int | None = None,
+        since: str | None = None,
+        until: str | None = None,
+    ) -> ProjectReport:
+        """Discover commits from Git history and return an aggregated report.
+
+        Commits are analyzed in the order returned by Git, newest first.
+        Input validation is delegated to ``GitAnalyzer.list_commits``.
+        An empty history produces an empty report.
+        """
+
+        commit_hashes = self.analyzer.list_commits(
+            branch,
+            limit=limit,
+            since=since,
+            until=until,
+        )
+
+        return self.run(commit_hashes)
