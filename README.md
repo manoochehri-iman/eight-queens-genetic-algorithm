@@ -8,8 +8,6 @@ The project focuses on clean architecture, maintainability, automated testing, a
 
 **Iman**
 
-- Email: halazoon53@gmail.com
-
 ## Features
 
 - Configurable chessboard size and genetic algorithm parameters.
@@ -27,17 +25,16 @@ The project focuses on clean architecture, maintainability, automated testing, a
 
 ## Requirements
 
-- Python 3.10 or higher
+- Python 3.10 or higher.
 - pip
-
-No external runtime dependencies are required.
+- No external runtime dependencies.
 
 ## Installation
 
 Clone the repository:
 
 ```bash
-git clone https://github.com/YOUR-USERNAME/eight-queens-genetic-algorithm.git
+git clone https://github.com/manoochehri-iman/eight-queens-genetic-algorithm.git
 cd eight-queens-genetic-algorithm
 ```
 
@@ -68,8 +65,6 @@ python -m queens_ga --size 8 --population 150 --mutation-rate 0.15 --crossover-r
 ```
 
 ### Reproducible execution
-
-Use a fixed random seed to reproduce algorithmic outcomes:
 
 ```bash
 python -m queens_ga --seed 42
@@ -139,22 +134,16 @@ python -m queens_ga --help
 ```text
 eight-queens-genetic-algorithm/
 ├── src/
-│   └── queens_ga/
-│       ├── __init__.py
-│       ├── __main__.py
-│       ├── config.py
-│       ├── engine.py
-│       ├── solver.py
-│       └── benchmark.py
+│   ├── queens_ga/
+│   ├── project_updates/
+│   └── vantex/
 ├── tests/
-│   ├── test_config.py
-│   ├── test_engine.py
-│   ├── test_solver.py
-│   ├── test_cli.py
-│   ├── test_multiple_solutions.py
-│   └── test_benchmark.py
+│   ├── test_queens_ga/
+│   ├── test_project_updates/
+│   └── test_vantex/
 ├── .github/
 │   └── workflows/
+├── queens_ga_legacy.py
 ├── pyproject.toml
 ├── .gitignore
 ├── LICENSE
