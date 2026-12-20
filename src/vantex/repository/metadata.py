@@ -128,12 +128,13 @@ class RepositoryMetadataAnalyzer:
     def _is_test_file(parts: list[str]) -> bool:
         filename = parts[-1].lower()
         directories = {part.lower() for part in parts[:-1]}
+        filename_without_extension = filename.rsplit(".", 1)[0]
 
         return (
             "tests" in directories
             or "test" in directories
             or filename.startswith("test_")
-            or filename.endswith("_test.py")
+            or filename_without_extension.endswith("_test")
         )
 
     @classmethod

@@ -78,6 +78,20 @@ def test_detect_test_files(tmp_path):
     ]
 
 
+def test_detect_test_files_across_languages(tmp_path):
+    (tmp_path / "example_test.go").write_text(
+        "package example\n",
+        encoding="utf-8",
+    )
+
+    snapshot = RepositoryDiscovery().discover(tmp_path)
+    metadata = RepositoryMetadataAnalyzer().analyze(snapshot)
+
+    assert [file.path for file in metadata.test_files] == [
+        "example_test.go"
+    ]
+
+
 def test_detect_documentation_files(tmp_path):
     repository = create_repository(tmp_path)
 
