@@ -48,6 +48,7 @@ class FakeHistoryAnalyzer(FakeAnalyzer):
         limit: int | None = None,
         since: str | None = None,
         until: str | None = None,
+        include_merges: bool = False,
     ) -> list[str]:
         self.list_commits_calls.append(
             {
@@ -55,6 +56,7 @@ class FakeHistoryAnalyzer(FakeAnalyzer):
                 "limit": limit,
                 "since": since,
                 "until": until,
+                "include_merges": include_merges,
             }
         )
         return list(self.history_hashes)
@@ -311,6 +313,7 @@ def test_run_from_history_discovers_commits_and_builds_report() -> None:
             "limit": 5,
             "since": "2026-01-01",
             "until": "2026-02-01",
+            "include_merges": False,
         }
     ]
     assert analyzer.received_hashes == ["def456", "abc123"]
@@ -330,6 +333,7 @@ def test_run_from_history_uses_default_arguments() -> None:
             "limit": None,
             "since": None,
             "until": None,
+            "include_merges": False,
         }
     ]
 
