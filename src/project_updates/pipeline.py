@@ -69,10 +69,13 @@ class ProjectUpdatePipeline:
         limit: int | None = None,
         since: str | None = None,
         until: str | None = None,
+        include_merges: bool = False,
     ) -> ProjectReport:
         """Discover commits from Git history and return an aggregated report.
 
-        Commits are analyzed in the order returned by Git, newest first.
+        Commits are processed newest first, in the order returned by Git.
+        Merge commits are excluded by default. When included, their commit
+        metadata is processed using the existing commit analysis behavior.
         Input validation is delegated to ``GitAnalyzer.list_commits``.
         An empty history produces an empty report.
         """
@@ -82,6 +85,7 @@ class ProjectUpdatePipeline:
             limit=limit,
             since=since,
             until=until,
+            include_merges=include_merges,
         )
 
         return self.run(commit_hashes)

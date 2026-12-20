@@ -1,4 +1,3 @@
-
 import subprocess
 from pathlib import Path
 
@@ -51,11 +50,15 @@ class GitAnalyzer:
         limit: int | None = None,
         since: str | None = None,
         until: str | None = None,
+        include_merges: bool = False,
     ) -> list[str]:
-        """Return full commit hashes from a Git revision."""
+        """Return full commit hashes, excluding merge commits by default."""
 
         if not isinstance(branch, str) or not branch.strip():
             raise ValueError("Branch or revision cannot be empty.")
+
+        if not isinstance(include_merges, bool):
+            raise TypeError("include_merges must be a boolean.")
 
         if limit is not None:
             if isinstance(limit, bool) or not isinstance(limit, int):
@@ -103,6 +106,9 @@ class GitAnalyzer:
             "--format=%H",
             "--topo-order",
         ]
+
+        if not include_merges:
+            args.append("--no-merges")
 
         if limit is not None:
             args.append(f"-n{limit}")
