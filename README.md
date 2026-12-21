@@ -1,120 +1,52 @@
 # Eight Queens Genetic Algorithm
 
-A modular, configurable, and reproducible Python implementation of the N-Queens problem using a Genetic Algorithm (GA).
+This repository develops three independent Python packages together. Installing the project installs all three.
 
-The project focuses on clean architecture, maintainability, automated testing, and extensibility.
+| Package | Status | What it does | Entry point |
+|---|---|---|---|
+| `queens_ga` | Stable | N-Queens solver using a genetic algorithm, with benchmarking and CSV export | `python -m queens_ga` or `queens-ga` |
+| `project_updates` | Experimental | Summarises Git history into activity reports | Python API: `ProjectUpdatePipeline` |
+| `vantex` | Alpha | Repository discovery, structural metadata and language heuristics (roadmap phases 1–2) | Python API: `RepositoryDiscovery`, `RepositoryMetadataAnalyzer`, `LanguageDetector` |
 
-## Author
+These statuses describe what is implemented today, not future roadmap items. In particular, VANTEX has no unified `vantex analyze` command yet; its limitations are listed in [docs/VANTEX.md](docs/VANTEX.md).
 
-**Iman**
-
-## Features
-
-- Configurable chessboard size and genetic algorithm parameters.
-- Reproducible execution using random seeds.
-- Tournament selection.
-- Order crossover.
-- Swap mutation.
-- Elitism.
-- Search for multiple distinct solutions.
-- Benchmarking across multiple independent runs.
-- CSV export of benchmark results.
-- Command-line interface (CLI).
-- Input validation and automated tests.
-- Modular source code with type hints and documentation.
-
-## Requirements
-
-- Python 3.10 or higher.
-- pip
-- No external runtime dependencies.
+**Author:** Iman
 
 ## Installation
 
-Clone the repository:
+Requirements: Python 3.10 or higher, pip, and no external runtime dependencies.
 
 ```bash
 git clone https://github.com/manoochehri-iman/eight-queens-genetic-algorithm.git
 cd eight-queens-genetic-algorithm
-```
-
-Install the project with development dependencies:
-
-```bash
 python -m pip install -e ".[dev]"
 ```
 
-## Usage
+## queens_ga
 
-### Run with default settings
+### Features
+
+- Configurable chessboard size and genetic algorithm parameters.
+- Reproducible execution using random seeds.
+- Tournament selection, order crossover, swap mutation and elitism.
+- Search for multiple distinct solutions (best-effort, not exhaustive).
+- Benchmarking across multiple independent runs, with optional CSV export.
+- Command-line interface and automated tests.
+
+### Usage
 
 ```bash
 python -m queens_ga
-```
-
-### Configure the board size
-
-```bash
 python -m queens_ga --size 12
-```
-
-### Configure genetic algorithm parameters
-
-```bash
-python -m queens_ga --size 8 --population 150 --mutation-rate 0.15 --crossover-rate 0.9 --max-generations 1000
-```
-
-### Reproducible execution
-
-```bash
 python -m queens_ga --seed 42
-```
-
-### Find multiple distinct solutions
-
-```bash
 python -m queens_ga --solutions 5 --seed 42
-```
-
-Set the maximum number of independent attempts:
-
-```bash
 python -m queens_ga --solutions 5 --max-attempts 100 --seed 42
-```
-
-Multiple-solution search uses independent algorithm runs and is best-effort. It does not guarantee exhaustive enumeration of all possible solutions.
-
-### Run benchmarks
-
-Execute 100 independent runs:
-
-```bash
 python -m queens_ga --benchmark-runs 100 --seed 42
-```
-
-Export individual run results to CSV:
-
-```bash
 python -m queens_ga --benchmark-runs 100 --seed 42 --csv-output results.csv
-```
-
-Benchmark statistics include:
-
-- Total runs
-- Successful runs
-- Success rate
-- Average generations
-- Average runtime
-
-The CSV file contains individual run results.
-
-### Command-line help
-
-```bash
 python -m queens_ga --help
 ```
 
-## Command-Line Options
+### Command-line options
 
 | Option | Description |
 |---|---|
@@ -129,87 +61,75 @@ python -m queens_ga --help
 | `--benchmark-runs` | Number of benchmark runs |
 | `--csv-output` | CSV output path |
 
-## Repository analysis (VANTEX)
+### Algorithm overview
 
-VANTEX inspects a local repository and summarizes its structure, test files, documentation and detected languages. Only phases 1 and 2 of the planned roadmap are implemented; there is no unified entry point yet. See [docs/VANTEX.md](docs/VANTEX.md) for the current API, examples and known limitations.
+Each candidate solution is a permutation of queen positions, so no two queens share a row or column. The fitness function counts diagonal conflicts. Each generation evaluates fitness, applies tournament selection, order crossover and swap mutation, and keeps strong candidates through elitism. It stops when a valid solution is found or the generation limit is reached.
 
-Run the VANTEX tests with:
+Benchmark results depend on board size, configuration, random seed and execution environment. Runtime measurements vary between systems; a successful run only means a valid solution was found within the configured limit.
+
+## project_updates
+
+`project_updates` turns Git history into an aggregate activity report. It classifies commits, scores them and reports changed areas and file counts. Scores measure **activity**, not code quality.
+
+```python
+from project_updates.pipeline import ProjectUpdatePipeline
+
+report = ProjectUpdatePipeline(".").run_from_history(limit=5)
+print(report.total_commits, report.total_files_changed)
+```
+
+Current limitations: merge commits are excluded by default, renames are not detected (`--no-renames`), and only added, modified and deleted file statuses are counted. Binary files contribute zero line changes. There is no CLI entry point yet.
+
+## VANTEX
+
+VANTEX reads a local directory and summarises its files, structural metadata, documentation, test files and detected languages. Only phases 1 and 2 of the roadmap are implemented; there is no unified entry point yet.
+
+```python
+from pathlib import Path
+
+from vantex.languages.detector import LanguageDetector
+from vantex.repository.discovery import RepositoryDiscovery
+from vantex.repository.metadata import RepositoryMetadataAnalyzer
+
+snapshot = RepositoryDiscovery().discover(Path("."))
+metadata = RepositoryMetadataAnalyzer().analyze(snapshot)
+report = LanguageDetector().detect(snapshot)
+
+print("Files:", snapshot.file_count)
+print("Test files:", [file.path for file in metadata.test_files])
+print("Languages:", [(item.language, item.file_count) for item in report.languages])
+```
+
+See [docs/VANTEX.md](docs/VANTEX.md) for the full API, a runnable example, known limitations and the roadmap.
+
+## Testing
+
+Run all tests for the three packages:
+
+```bash
+python -m pytest
+```
+
+Run only the VANTEX tests:
 
 ```bash
 python -m pytest tests/test_vantex -q
 ```
 
-## Project Structure
+## Repository structure
 
 ```text
-eight-queens-genetic-algorithm/
-├── src/
-│   ├── queens_ga/
-│   │   ├── __init__.py
-│   │   ├── __main__.py
-│   │   ├── benchmark.py
-│   │   ├── config.py
-│   │   ├── engine.py
-│   │   └── solver.py
-│   ├── project_updates/
-│   └── vantex/
-├── tests/
-│   ├── test_benchmark.py
-│   ├── test_cli.py
-│   ├── test_config.py
-│   ├── test_engine.py
-│   ├── test_multiple_solutions.py
-│   ├── test_solver.py
-│   ├── test_project_updates/
-│   └── test_vantex/
-├── docs/
-│   └── VANTEX.md
-├── .github/
-│   └── workflows/
-├── queens_ga_legacy.py
-├── pyproject.toml
-├── .gitignore
-├── LICENSE
-└── README.md
+src/
+├── queens_ga/
+├── project_updates/
+└── vantex/
+tests/
+docs/
+└── VANTEX.md
+pyproject.toml
+LICENSE
+README.md
 ```
-
-## Algorithm Overview
-
-The implementation represents each candidate solution as a permutation of queen positions.
-
-This representation ensures that no two queens share the same row or column. The fitness function evaluates the number of diagonal conflicts.
-
-The genetic algorithm follows these steps:
-
-1. Random population initialization.
-2. Fitness evaluation.
-3. Tournament selection.
-4. Order crossover.
-5. Swap mutation.
-6. Elitism to preserve strong candidates.
-7. Termination when a valid solution is found or the generation limit is reached.
-
-## Testing
-
-The project uses pytest for automated testing.
-
-Run the complete test suite:
-
-```bash
-pytest
-```
-
-Run tests with verbose output:
-
-```bash
-pytest -v
-```
-
-## Benchmarking Notes
-
-Benchmark results depend on board size, algorithm configuration, random seed, and execution environment.
-
-A successful run indicates that a valid solution was found within the configured generation limit. Runtime measurements may vary between executions and systems.
 
 ## License
 
