@@ -120,6 +120,15 @@ class RepositoryDiscovery:
                 kept_directories: list[str] = []
 
                 for directory in sorted(directories):
+                    directory_path = Path(current_root) / directory
+
+                    if directory_path.is_symlink():
+                        warnings.append(
+                            "Symlinked directory skipped: "
+                            + relative(directory_path)
+                        )
+                        continue
+
                     if (
                         directory in self.ignored_directories
                         or directory.endswith(
@@ -128,7 +137,7 @@ class RepositoryDiscovery:
                     ):
                         warnings.append(
                             "Ignored directory skipped: "
-                            + relative(Path(current_root) / directory)
+                            + relative(directory_path)
                         )
                         continue
 
