@@ -74,3 +74,34 @@ jobs:
 
       - name: Run mypy
         run: python -m mypy
+
+  package:
+    name: Wheel install check
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v7
+
+      - name: Set up Python
+        uses: actions/setup-python@v7
+        with:
+          python-version: "3.14"
+
+      - name: Build wheel
+        run: |
+          python -m pip install --upgrade pip build
+          python -m build --wheel --outdir dist
+
+      - name: Install wheel in a clean environment
+        run: |
+          python -m venv /tmp/vantex-wheel-env
+          /tmp/vantex-wheel-env/bin/python -m pip install dist/*.whl
+          /tmp/vantex-wheel-env/bin/python -c \
+            "import queens_ga, project_updates, vantex; from vantex.cli import main"
+          /tmp/vantex-wheel-env/bin/queens-ga --help
+          /tmp/vantex-wheel-env/bin/vantex analyze --help
+
+      - name: Verify tests are not packaged
+        run: |
+          python -c "import glob, zipfile, sys; w=glob.glob('dist/*.whl')[0]; names=zipfile.ZipFile(w).namelist(); bad=[n for n in names if n.startswith('tests/')]; print('wheel:', w); print('entries:', len(names)); sys.exit(bool(bad))"
