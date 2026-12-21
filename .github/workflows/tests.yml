@@ -49,7 +49,7 @@ jobs:
 
       - name: Run tests with coverage
         run: |
-          python -m pytest --cov=queens_ga --cov=vantex --cov=project_updates --cov-report=term-missing -v
+          python -m pytest --cov=queens_ga --cov=vantex --cov=project_updates --cov-report=term-missing --cov-fail-under=95 -v
 
   lint:
     name: Ruff and mypy
