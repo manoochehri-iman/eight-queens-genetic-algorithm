@@ -1,4 +1,3 @@
-
 import pytest
 
 from project_updates.models import (

@@ -1,4 +1,3 @@
-
 """Tests for genetic algorithm configuration."""
 
 import pytest

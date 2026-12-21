@@ -1,4 +1,3 @@
-
 """Core operations for the N-Queens genetic algorithm."""
 
 import random

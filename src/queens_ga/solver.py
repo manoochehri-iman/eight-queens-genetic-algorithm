@@ -1,4 +1,3 @@
-
 """Genetic algorithm solvers for the N-Queens problem."""
 
 import random

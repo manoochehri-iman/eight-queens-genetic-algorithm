@@ -1,4 +1,3 @@
-
 """Tests for finding multiple unique N-Queens solutions."""
 
 import pytest

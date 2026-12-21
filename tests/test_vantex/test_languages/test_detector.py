@@ -1,4 +1,3 @@
-
 from pathlib import Path
 
 from vantex.languages.detector import LanguageDetector

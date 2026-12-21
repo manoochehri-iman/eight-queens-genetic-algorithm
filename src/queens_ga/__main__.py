@@ -1,4 +1,3 @@
-
 """Command-line interface for the N-Queens genetic algorithm."""
 
 import argparse
