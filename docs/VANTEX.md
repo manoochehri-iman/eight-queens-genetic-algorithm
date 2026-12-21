@@ -77,7 +77,7 @@ Custom sets **replace** the defaults. Files ending in `.pyc` and directories end
 
 Discovery does not depend on Git, sorts its output, and returns immutable objects.
 
-Important files are matched against the explicit `RepositoryMetadataAnalyzer.IMPORTANT_FILENAMES` set, extended by case-insensitive `Dockerfile`, `Containerfile`, `Makefile` and `GNUmakefile` names with an exact basename or a dot-separated suffix (for example `Dockerfile.prod`); extend the set if your project uses other manifests. Documentation files are known basenames such as `README` or `CHANGELOG` with `.md`, `.rst`, `.txt` or no extension anywhere, plus other `.md`/`.rst` files at the repository root or under `docs`/`documentation`; a source file such as `src/changes.py` is not documentation. Files under test-support directories such as `fixtures` or `__mocks__` are excluded from both the test and documentation lists.
+Important files are matched against the explicit `RepositoryMetadataAnalyzer.IMPORTANT_FILENAMES` set, extended by case-insensitive `Dockerfile`, `Containerfile`, `Makefile` and `GNUmakefile` names with an exact basename or a dot-separated suffix (for example `Dockerfile.prod`); extend the set if your project uses other manifests. Documentation files are known basenames such as `README` or `CHANGELOG` with `.md`, `.rst`, `.txt` or no extension anywhere, plus other `.md`/`.rst` files at the repository root or under `docs`/`documentation`; a source file such as `src/changes.py` is not documentation. Files under test-support directories such as `fixtures` or `__mocks__` are excluded from both the test and documentation lists; generic `helper`/`util` modules inside test directories are also excluded from the test list.
 
 ## Known limitations
 

@@ -110,6 +110,10 @@ class RepositoryMetadataAnalyzer:
     TEST_SUPPORT_FILENAMES = frozenset({
         "__init__.py",
         "conftest.py",
+        "helper.py",
+        "helpers.py",
+        "util.py",
+        "utils.py",
     })
 
     SOURCE_EXTENSIONS = frozenset({
@@ -248,8 +252,9 @@ class RepositoryMetadataAnalyzer:
 
         A test file is a source file that either follows a common test
         naming convention or lives inside a test directory. Package markers,
-        conftest files and anything under fixture-like directories are
-        test support material and are not reported as test files.
+        conftest files, generic helper/util modules and anything under
+        fixture-like directories are test support material and are not
+        reported as test files.
         """
 
         filename = parts[-1]

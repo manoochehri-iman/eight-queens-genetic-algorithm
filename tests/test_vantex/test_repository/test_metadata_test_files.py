@@ -20,6 +20,10 @@ from vantex.repository.metadata import RepositoryMetadataAnalyzer
         ("tests/fixtures/data.json", False),
         ("tests/conftest.py", False),
         ("tests/__mocks__/api.py", False),
+        ("tests/helpers.py", False),
+        ("tests/helper.py", False),
+        ("tests/utils.py", False),
+        ("tests/util.py", False),
     ],
 )
 def test_detect_test_files(
