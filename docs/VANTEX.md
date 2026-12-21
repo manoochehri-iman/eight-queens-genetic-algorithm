@@ -13,7 +13,7 @@ Only the first two phases of the planned 26-phase roadmap are implemented:
 | 3 — Project Input Layer | Not started |
 | 4–26 | Planned, not implemented |
 
-There is no unified `vantex` entry point yet. Use the classes described below directly. Phases such as static analysis, security analysis, sandboxing, remediation and reporting do **not** exist.
+There is now a thin CLI for phases 1 and 2: `vantex analyze <path>`. It only runs discovery, metadata and language detection; phases such as static analysis, security analysis, sandboxing, remediation and advanced reporting do **not** exist.
 
 ## Installation
 
@@ -24,6 +24,42 @@ python -m pip install -e ".[dev]"
 ```
 
 No external runtime dependencies are required.
+
+## Command line
+
+```bash
+vantex analyze .              # print a Markdown report to stdout
+vantex analyze . -o report.md # write it to a file
+```
+
+The report is deterministic: files, directories, depth, size, important/test/documentation files, language counts and the sorted discovery warnings. Abridged real output from this repository on 2026-12-22:
+
+```text
+# VANTEX repository report
+
+## Summary
+
+- Files: 51
+- Directories: 14
+- Maximum depth: 3
+- Important files: 4
+- Test files: 19
+- Documentation files: 2
+- Detected files: 48
+- Undetected files: 3
+- Warnings: 17
+
+## Languages
+
+| Language | Files | Percentage |
+|---|---:|---:|
+| Python | 44 | 91.67% |
+| Markdown | 2 | 4.17% |
+| TOML | 1 | 2.08% |
+| YAML | 1 | 2.08% |
+```
+
+The counts reflect that snapshot and change as the repository changes.
 
 ## Usage
 
