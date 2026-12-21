@@ -38,6 +38,7 @@ snapshot = RepositoryDiscovery().discover(Path("."))
 
 print("Files:", snapshot.file_count)
 print("Extensions:", snapshot.extension_counts)
+print("Warnings:", snapshot.warnings)
 
 metadata = RepositoryMetadataAnalyzer().analyze(snapshot)
 print("Directories:", metadata.directory_count)
@@ -70,7 +71,7 @@ Custom sets **replace** the defaults. Files ending in `.pyc` and directories end
 
 ## Data model
 
-- `RepositorySnapshot` holds the root path, the sorted tuple of `RepositoryFile` entries (`path`, `extension`, `size_bytes`), and the derived `file_count` and `extension_counts`.
+- `RepositorySnapshot` holds the root path, the sorted tuple of `RepositoryFile` entries (`path`, `extension`, `size_bytes`), the derived `file_count` and `extension_counts`, and a sorted tuple of `warnings` for skipped or unreadable paths.
 - `RepositoryMetadata` holds directory count, maximum depth, total size, largest files, important files, test files and documentation files.
 - `LanguageReport` holds total/detected file counts and the per-language counts with percentages.
 
@@ -80,10 +81,9 @@ Important files are matched against the explicit `RepositoryMetadataAnalyzer.IMP
 
 ## Known limitations
 
-- An unreadable directory is skipped silently; a failure while reading a file's metadata aborts the whole scan. A snapshot can therefore be incomplete without a warning.
-- Ignored directories (including `build` and `dist`), symlinks and `.pyc` files are excluded without being reported. If generated output is your real source, it will not be discovered.
-- "Languages" includes data and configuration formats such as JSON, YAML and Markdown. Percentages are calculated over detected files only and rounded per language, so they do not always sum to exactly 100%.
-- Ambiguous extensions are reported as certain (`.h` → C, `.m` → Objective-C, `.pl` → Perl), and variants such as `Dockerfile.dev` are not recognised.
+- Unreadable directories and files are skipped and recorded in `RepositorySnapshot.warnings`; they are not included in `files`. A snapshot can still be incomplete, but never silently.
+- Ignored directories (including `build` and `dist`), symlinks, `.pyc` files and custom-ignored files are excluded, but each skipped path is recorded in `warnings`. If generated output is your real source, it will not be discovered — check the warnings.
+- Language detection is a deterministic extension heuristic, not content analysis. "Languages" includes data and documentation formats such as JSON, YAML and Markdown, and ambiguous extensions such as `.h` → C, `.m` → Objective-C and `.pl` → Perl use a single fixed mapping. Variants such as `Dockerfile.dev` are not recognised. Percentages are computed over detected files only and rounded per language, so they do not always sum to exactly 100%.
 - `RepositoryMetadataAnalyzer` requires a `RepositorySnapshot` and a non-negative integer `largest_files_limit`; invalid inputs raise `TypeError` or `ValueError`.
 
 ## Running the tests

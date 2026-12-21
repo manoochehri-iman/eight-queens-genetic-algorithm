@@ -20,6 +20,7 @@ def test_discover_files_from_repository(tmp_path: Path) -> None:
         "main.py",
         "README.md",
     }
+    assert snapshot.warnings == ()
 
 
 def test_detect_file_extensions(tmp_path: Path) -> None:
@@ -85,6 +86,7 @@ def test_support_custom_ignored_directories(tmp_path: Path) -> None:
     snapshot = discovery.discover(tmp_path)
 
     assert snapshot.file_count == 1
+    assert "Ignored directory skipped: generated" in snapshot.warnings
 
 
 def test_reject_nonexistent_repository() -> None:
@@ -108,3 +110,68 @@ def test_discover_empty_repository(tmp_path: Path) -> None:
     assert snapshot.file_count == 0
     assert snapshot.files == ()
     assert snapshot.extension_counts == {}
+    assert snapshot.warnings == ()
+
+
+def test_report_default_ignored_entries(tmp_path: Path) -> None:
+    (tmp_path / "build").mkdir()
+    (tmp_path / "build" / "output.py").write_text("", encoding="utf-8")
+    (tmp_path / ".coverage").write_text("", encoding="utf-8")
+    (tmp_path / "main.py").write_text("", encoding="utf-8")
+
+    snapshot = RepositoryDiscovery().discover(tmp_path)
+
+    assert [file.path for file in snapshot.files] == ["main.py"]
+    assert "Ignored directory skipped: build" in snapshot.warnings
+    assert "Ignored file skipped: .coverage" in snapshot.warnings
+
+
+def test_report_unreadable_directory_without_aborting(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    (tmp_path / "main.py").write_text("", encoding="utf-8")
+
+    def fake_walk(top, onerror=None):
+        error = OSError("Permission denied")
+        error.filename = str(Path(top) / "locked")
+        onerror(error)
+        yield str(top), [], ["main.py"]
+
+    monkeypatch.setattr(
+        "vantex.repository.discovery.os.walk",
+        fake_walk,
+    )
+
+    snapshot = RepositoryDiscovery().discover(tmp_path)
+
+    assert [file.path for file in snapshot.files] == ["main.py"]
+    assert any(
+        "Unreadable directory skipped: locked" in warning
+        for warning in snapshot.warnings
+    )
+
+
+def test_report_unreadable_file_and_continue(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    (tmp_path / "broken.py").write_text("", encoding="utf-8")
+    (tmp_path / "main.py").write_text("", encoding="utf-8")
+
+    original_stat = Path.stat
+
+    def fake_stat(self, *args, **kwargs):
+        if self.name == "broken.py":
+            raise OSError("Permission denied")
+        return original_stat(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "stat", fake_stat)
+
+    snapshot = RepositoryDiscovery().discover(tmp_path)
+
+    assert [file.path for file in snapshot.files] == ["main.py"]
+    assert any(
+        "Unreadable file skipped: broken.py" in warning
+        for warning in snapshot.warnings
+    )
