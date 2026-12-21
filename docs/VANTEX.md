@@ -77,13 +77,13 @@ Custom sets **replace** the defaults. Files ending in `.pyc` and directories end
 
 Discovery does not depend on Git, sorts its output, and returns immutable objects.
 
-Important files are matched against the explicit `RepositoryMetadataAnalyzer.IMPORTANT_FILENAMES` set; extend it if your project uses other manifests. Documentation files are known basenames such as `README` or `CHANGELOG` anywhere, plus `.md`/`.rst` files at the repository root or under `docs`/`documentation`. Files under test-support directories such as `fixtures` or `__mocks__` are excluded from both the test and documentation lists.
+Important files are matched against the explicit `RepositoryMetadataAnalyzer.IMPORTANT_FILENAMES` set, extended by case-insensitive `Dockerfile`, `Containerfile`, `Makefile` and `GNUmakefile` names with an exact basename or a dot-separated suffix (for example `Dockerfile.prod`); extend the set if your project uses other manifests. Documentation files are known basenames such as `README` or `CHANGELOG` with `.md`, `.rst`, `.txt` or no extension anywhere, plus other `.md`/`.rst` files at the repository root or under `docs`/`documentation`; a source file such as `src/changes.py` is not documentation. Files under test-support directories such as `fixtures` or `__mocks__` are excluded from both the test and documentation lists.
 
 ## Known limitations
 
 - Unreadable directories and files are skipped and recorded in `RepositorySnapshot.warnings`; they are not included in `files`. A snapshot can still be incomplete, but never silently.
 - Ignored directories (including `build` and `dist`), symlinks, `.pyc` files and custom-ignored files are excluded, but each skipped path is recorded in `warnings`. If generated output is your real source, it will not be discovered — check the warnings.
-- Language detection is a deterministic extension heuristic, not content analysis. "Languages" includes data and documentation formats such as JSON, YAML and Markdown, and ambiguous extensions such as `.h` → C, `.m` → Objective-C and `.pl` → Perl use a single fixed mapping. `Dockerfile*` and `Containerfile*` are recognised by prefix. Percentages are computed over detected files only and rounded per language, so they do not always sum to exactly 100%.
+- Language detection is a deterministic extension heuristic, not content analysis. "Languages" includes data and documentation formats such as JSON, YAML and Markdown, and ambiguous extensions such as `.h` → C, `.m` → Objective-C and `.pl` → Perl use a single fixed mapping. `Dockerfile`/`Containerfile` names are matched case-insensitively with an exact basename or a dot-separated suffix (for example `Dockerfile.prod`), so `DockerfileHelper.java` is detected as Java, not Dockerfile. Percentages are computed over detected files only and rounded per language, so they do not always sum to exactly 100%.
 - `RepositoryMetadataAnalyzer` requires a `RepositorySnapshot` and a non-negative integer `largest_files_limit`; invalid inputs raise `TypeError` or `ValueError`.
 
 ## Running the tests
