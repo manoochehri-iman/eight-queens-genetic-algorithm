@@ -129,18 +129,41 @@ python -m queens_ga --help
 | `--benchmark-runs` | Number of benchmark runs |
 | `--csv-output` | CSV output path |
 
+## Repository analysis (VANTEX)
+
+VANTEX inspects a local repository and summarizes its structure, test files, documentation and detected languages. Only phases 1 and 2 of the planned roadmap are implemented; there is no unified entry point yet. See [docs/VANTEX.md](docs/VANTEX.md) for the current API, examples and known limitations.
+
+Run the VANTEX tests with:
+
+```bash
+python -m pytest tests/test_vantex -q
+```
+
 ## Project Structure
 
 ```text
 eight-queens-genetic-algorithm/
 ├── src/
 │   ├── queens_ga/
+│   │   ├── __init__.py
+│   │   ├── __main__.py
+│   │   ├── benchmark.py
+│   │   ├── config.py
+│   │   ├── engine.py
+│   │   └── solver.py
 │   ├── project_updates/
 │   └── vantex/
 ├── tests/
-│   ├── test_queens_ga/
+│   ├── test_benchmark.py
+│   ├── test_cli.py
+│   ├── test_config.py
+│   ├── test_engine.py
+│   ├── test_multiple_solutions.py
+│   ├── test_solver.py
 │   ├── test_project_updates/
 │   └── test_vantex/
+├── docs/
+│   └── VANTEX.md
 ├── .github/
 │   └── workflows/
 ├── queens_ga_legacy.py
