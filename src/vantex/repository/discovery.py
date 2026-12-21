@@ -19,6 +19,7 @@ class RepositoryFile:
 class RepositorySnapshot:
     root: Path
     files: tuple[RepositoryFile, ...]
+    warnings: tuple[str, ...] = ()
 
     @property
     def file_count(self) -> int:
@@ -92,30 +93,80 @@ class RepositoryDiscovery:
             )
 
         discovered_files: list[RepositoryFile] = []
+        warnings: list[str] = []
+
+        def relative(path: str | Path) -> str:
+            candidate = Path(path)
+            try:
+                return candidate.relative_to(root).as_posix()
+            except ValueError:
+                return candidate.as_posix()
+
+        def on_walk_error(error: OSError) -> None:
+            path = (
+                relative(str(error.filename))
+                if error.filename is not None
+                else "<unknown>"
+            )
+            warnings.append(
+                f"Unreadable directory skipped: {path}"
+            )
 
         try:
-            for current_root, directories, filenames in os.walk(root):
-                directories[:] = sorted(
-                    directory
-                    for directory in directories
+            for current_root, directories, filenames in os.walk(
+                root,
+                onerror=on_walk_error,
+            ):
+                kept_directories: list[str] = []
+
+                for directory in sorted(directories):
                     if (
-                        directory not in self.ignored_directories
-                        and not directory.endswith(
+                        directory in self.ignored_directories
+                        or directory.endswith(
                             self.IGNORED_DIRECTORY_SUFFIXES
                         )
-                    )
-                )
+                    ):
+                        warnings.append(
+                            "Ignored directory skipped: "
+                            + relative(Path(current_root) / directory)
+                        )
+                        continue
 
-                for filename in filenames:
+                    kept_directories.append(directory)
+
+                directories[:] = kept_directories
+
+                for filename in sorted(filenames):
+                    file_path = Path(current_root) / filename
+
                     if (
                         filename in self.ignored_files
                         or filename.endswith(".pyc")
                     ):
+                        warnings.append(
+                            "Ignored file skipped: "
+                            + relative(file_path)
+                        )
                         continue
 
-                    file_path = Path(current_root) / filename
+                    try:
+                        if (
+                            file_path.is_symlink()
+                            or not file_path.is_file()
+                        ):
+                            warnings.append(
+                                "Non-regular file skipped: "
+                                + relative(file_path)
+                            )
+                            continue
 
-                    if file_path.is_symlink() or not file_path.is_file():
+                        size_bytes = file_path.stat().st_size
+                    except OSError as exc:
+                        reason = exc.strerror or exc.__class__.__name__
+                        warnings.append(
+                            f"Unreadable file skipped: "
+                            f"{relative(file_path)} ({reason})"
+                        )
                         continue
 
                     relative_path = file_path.relative_to(root)
@@ -124,7 +175,7 @@ class RepositoryDiscovery:
                         RepositoryFile(
                             path=relative_path.as_posix(),
                             extension=file_path.suffix.lower(),
-                            size_bytes=file_path.stat().st_size,
+                            size_bytes=size_bytes,
                         )
                     )
 
@@ -138,4 +189,5 @@ class RepositoryDiscovery:
         return RepositorySnapshot(
             root=root,
             files=tuple(discovered_files),
+            warnings=tuple(sorted(warnings)),
         )
