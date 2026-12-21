@@ -76,13 +76,15 @@ Custom sets **replace** the defaults. Files ending in `.pyc` and directories end
 
 Discovery does not depend on Git, sorts its output, and returns immutable objects.
 
+Important files are matched against the explicit `RepositoryMetadataAnalyzer.IMPORTANT_FILENAMES` set; extend it if your project uses other manifests. Documentation files are known basenames such as `README` or `CHANGELOG` anywhere, plus `.md`/`.rst` files at the repository root or under `docs`/`documentation`. Files under test-support directories such as `fixtures` or `__mocks__` are excluded from both the test and documentation lists.
+
 ## Known limitations
 
 - An unreadable directory is skipped silently; a failure while reading a file's metadata aborts the whole scan. A snapshot can therefore be incomplete without a warning.
 - Ignored directories (including `build` and `dist`), symlinks and `.pyc` files are excluded without being reported. If generated output is your real source, it will not be discovered.
 - "Languages" includes data and configuration formats such as JSON, YAML and Markdown. Percentages are calculated over detected files only and rounded per language, so they do not always sum to exactly 100%.
 - Ambiguous extensions are reported as certain (`.h` → C, `.m` → Objective-C, `.pl` → Perl), and variants such as `Dockerfile.dev` are not recognised.
-- Input validation is minimal; the classes assume well-formed snapshots and non-negative limits.
+- `RepositoryMetadataAnalyzer` requires a `RepositorySnapshot` and a non-negative integer `largest_files_limit`; invalid inputs raise `TypeError` or `ValueError`.
 
 ## Running the tests
 
