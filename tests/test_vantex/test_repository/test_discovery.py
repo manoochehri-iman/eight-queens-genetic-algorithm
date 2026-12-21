@@ -152,6 +152,32 @@ def test_report_unreadable_directory_without_aborting(
     )
 
 
+def test_report_symlinked_directory(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    linked = tmp_path / "linked"
+    linked.mkdir()
+    (linked / "inside.py").write_text("", encoding="utf-8")
+    (tmp_path / "main.py").write_text("", encoding="utf-8")
+
+    original_is_symlink = Path.is_symlink
+
+    def fake_is_symlink(self, *args, **kwargs):
+        if self.name == "linked":
+            return True
+        return original_is_symlink(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "is_symlink", fake_is_symlink)
+
+    snapshot = RepositoryDiscovery().discover(tmp_path)
+
+    assert [file.path for file in snapshot.files] == ["main.py"]
+    assert (
+        "Symlinked directory skipped: linked" in snapshot.warnings
+    )
+
+
 def test_report_unreadable_file_and_continue(
     tmp_path: Path,
     monkeypatch: pytest.MonkeyPatch,
