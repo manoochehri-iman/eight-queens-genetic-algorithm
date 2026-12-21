@@ -6,9 +6,9 @@ This repository develops three independent Python packages together. Installing 
 |---|---|---|---|
 | `queens_ga` | Stable | N-Queens solver using a genetic algorithm, with benchmarking and CSV export | `python -m queens_ga` or `queens-ga` |
 | `project_updates` | Experimental | Summarises Git history into activity reports | Python API: `ProjectUpdatePipeline` |
-| `vantex` | Alpha | Repository discovery, structural metadata and language heuristics (roadmap phases 1–2) | Python API: `RepositoryDiscovery`, `RepositoryMetadataAnalyzer`, `LanguageDetector` |
+| `vantex` | Alpha | Repository discovery, structural metadata and language heuristics (roadmap phases 1–2) | `vantex analyze <path>` or Python API |
 
-These statuses describe what is implemented today, not future roadmap items. In particular, VANTEX has no unified `vantex analyze` command yet; its limitations are listed in [docs/VANTEX.md](docs/VANTEX.md).
+These statuses describe what is implemented today, not future roadmap items. VANTEX's `analyze` command only covers phases 1 and 2; its limitations are listed in [docs/VANTEX.md](docs/VANTEX.md).
 
 **Author:** Iman
 
@@ -82,7 +82,12 @@ Current limitations: merge commits are excluded by default, renames are not dete
 
 ## VANTEX
 
-VANTEX reads a local directory and summarises its files, structural metadata, documentation, test files and detected languages. Only phases 1 and 2 of the roadmap are implemented; there is no unified entry point yet.
+VANTEX reads a local directory and summarises its files, structural metadata, documentation, test files and detected languages. Only phases 1 and 2 of the roadmap are implemented.
+
+```bash
+vantex analyze .
+vantex analyze . --output report.md
+```
 
 ```python
 from pathlib import Path

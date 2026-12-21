@@ -23,6 +23,7 @@ dev = [
 
 [project.scripts]
 queens-ga = "queens_ga.__main__:main"
+vantex = "vantex.cli:main"
 
 [tool.setuptools]
 package-dir = {"" = "src"}
