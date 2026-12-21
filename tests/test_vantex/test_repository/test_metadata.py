@@ -150,3 +150,73 @@ def test_largest_files_limit_can_be_zero(tmp_path):
     ).analyze(snapshot)
 
     assert metadata.largest_files == ()
+
+
+def test_detect_common_root_config_files(tmp_path: Path) -> None:
+    filenames = (
+        ".gitignore",
+        ".gitattributes",
+        ".editorconfig",
+        "LICENSE",
+        "tox.ini",
+        "pytest.ini",
+        ".pre-commit-config.yaml",
+        "noxfile.py",
+        "docker-compose.yaml",
+        "manifest.in",
+        "Dockerfile.dev",
+    )
+
+    for filename in filenames:
+        (tmp_path / filename).write_text("", encoding="utf-8")
+
+    snapshot = RepositoryDiscovery().discover(tmp_path)
+    metadata = RepositoryMetadataAnalyzer().analyze(snapshot)
+
+    assert {
+        file.path for file in metadata.important_files
+    } == set(filenames)
+
+
+@pytest.mark.parametrize(
+    ("relative_path", "expected"),
+    [
+        ("README.md", True),
+        ("README.txt", True),
+        ("CHANGELOG.md", True),
+        ("docs/guide.rst", True),
+        ("documentation/api.md", True),
+        ("docs/data.json", False),
+        ("src/notes.md", False),
+        ("tests/fixtures/notes.md", False),
+        ("tests/__mocks__/notes.md", False),
+    ],
+)
+def test_documentation_classification(
+    tmp_path: Path,
+    relative_path: str,
+    expected: bool,
+) -> None:
+    file_path = tmp_path / relative_path
+    file_path.parent.mkdir(parents=True, exist_ok=True)
+    file_path.write_text("", encoding="utf-8")
+
+    snapshot = RepositoryDiscovery().discover(tmp_path)
+    metadata = RepositoryMetadataAnalyzer().analyze(snapshot)
+
+    documented = [file.path for file in metadata.documentation_files]
+
+    assert documented == ([relative_path] if expected else [])
+
+
+def test_analyze_requires_repository_snapshot() -> None:
+    with pytest.raises(TypeError, match="RepositorySnapshot"):
+        RepositoryMetadataAnalyzer().analyze(None)
+
+
+@pytest.mark.parametrize("invalid_limit", [1.5, True, "2"])
+def test_largest_files_limit_must_be_an_integer(
+    invalid_limit: object,
+) -> None:
+    with pytest.raises(TypeError, match="integer"):
+        RepositoryMetadataAnalyzer(largest_files_limit=invalid_limit)
