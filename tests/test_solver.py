@@ -1,4 +1,3 @@
-
 """Tests for the genetic algorithm solver."""
 
 from queens_ga.config import GAConfig

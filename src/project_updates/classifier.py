@@ -1,4 +1,3 @@
-
 import re
 
 from project_updates.models import (

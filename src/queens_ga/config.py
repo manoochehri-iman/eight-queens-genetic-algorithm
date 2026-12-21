@@ -1,4 +1,3 @@
-
 """Configuration settings for the N-Queens genetic algorithm."""
 
 from dataclasses import dataclass

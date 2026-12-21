@@ -1,4 +1,3 @@
-
 from project_updates.models import (
     ChangeType,
     CommitAnalysis,

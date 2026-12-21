@@ -1,4 +1,3 @@
-
 """Tests for benchmarking utilities."""
 
 import csv

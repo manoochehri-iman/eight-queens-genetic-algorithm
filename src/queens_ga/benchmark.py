@@ -1,4 +1,3 @@
-
 """Benchmarking utilities for the N-Queens genetic algorithm."""
 
 import csv
