@@ -117,14 +117,26 @@ class LanguageDetector:
 
         for file in snapshot.files:
             filename = file.path.rsplit("/", 1)[-1]
+            lowercase_filename = filename.lower()
 
-            language = self.SPECIAL_FILENAMES.get(filename)
+            language = next(
+                (
+                    detected
+                    for name, detected in self.SPECIAL_FILENAMES.items()
+                    if lowercase_filename == name.lower()
+                ),
+                None,
+            )
 
             if language is None:
                 for prefix, detected in (
                     self.SPECIAL_FILENAME_PREFIXES.items()
                 ):
-                    if filename.startswith(prefix):
+                    lowercase_prefix = prefix.lower()
+
+                    if lowercase_filename == lowercase_prefix or (
+                        lowercase_filename.startswith(lowercase_prefix + ".")
+                    ):
                         language = detected
                         break
 

@@ -61,6 +61,13 @@ class RepositoryMetadataAnalyzer:
         "license.txt",
     })
 
+    IMPORTANT_FILENAME_PREFIXES = (
+        "dockerfile",
+        "containerfile",
+        "makefile",
+        "gnumakefile",
+    )
+
     DOCUMENTATION_FILENAMES = frozenset({
         "readme",
         "contributing",
@@ -73,6 +80,10 @@ class RepositoryMetadataAnalyzer:
         ".md",
         ".rst",
     })
+
+    DOCUMENTATION_NAME_EXTENSIONS = (
+        DOCUMENTATION_EXTENSIONS | frozenset({".txt"})
+    )
 
     DOCUMENTATION_DIRECTORY_NAMES = frozenset({
         "docs",
@@ -99,6 +110,10 @@ class RepositoryMetadataAnalyzer:
     TEST_SUPPORT_FILENAMES = frozenset({
         "__init__.py",
         "conftest.py",
+        "helper.py",
+        "helpers.py",
+        "util.py",
+        "utils.py",
     })
 
     SOURCE_EXTENSIONS = frozenset({
@@ -185,7 +200,13 @@ class RepositoryMetadataAnalyzer:
                 len(parent_parts),
             )
 
-            if lowercase_filename in self.IMPORTANT_FILENAMES:
+            if (
+                lowercase_filename in self.IMPORTANT_FILENAMES
+                or self._matches_filename_prefix(
+                    lowercase_filename,
+                    self.IMPORTANT_FILENAME_PREFIXES,
+                )
+            ):
                 important_files.append(file)
 
             if self._is_test_file(parts):
@@ -215,14 +236,25 @@ class RepositoryMetadataAnalyzer:
             documentation_files=tuple(documentation_files),
         )
 
+    @staticmethod
+    def _matches_filename_prefix(
+        filename: str,
+        prefixes: tuple[str, ...],
+    ) -> bool:
+        return any(
+            filename == prefix or filename.startswith(prefix + ".")
+            for prefix in prefixes
+        )
+
     @classmethod
     def _is_test_file(cls, parts: list[str]) -> bool:
         """Return True for source files that contain tests.
 
         A test file is a source file that either follows a common test
         naming convention or lives inside a test directory. Package markers,
-        conftest files and anything under fixture-like directories are
-        test support material and are not reported as test files.
+        conftest files, generic helper/util modules and anything under
+        fixture-like directories are test support material and are not
+        reported as test files.
         """
 
         filename = parts[-1]
@@ -275,14 +307,22 @@ class RepositoryMetadataAnalyzer:
     ) -> bool:
         name_without_extension = filename.rsplit(".", 1)[0]
         directories = {part.lower() for part in parent_parts}
+        lowercase_extension = extension.lower()
 
         if directories & cls.TEST_SUPPORT_DIRECTORY_NAMES:
+            return False
+
+        if (
+            lowercase_extension
+            and lowercase_extension
+            not in cls.DOCUMENTATION_NAME_EXTENSIONS
+        ):
             return False
 
         if name_without_extension in cls.DOCUMENTATION_FILENAMES:
             return True
 
-        if extension.lower() not in cls.DOCUMENTATION_EXTENSIONS:
+        if lowercase_extension not in cls.DOCUMENTATION_EXTENSIONS:
             return False
 
         return (

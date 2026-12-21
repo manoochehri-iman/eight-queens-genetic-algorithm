@@ -139,3 +139,46 @@ def test_language_order_is_deterministic(tmp_path: Path) -> None:
         "JavaScript",
         "Python",
     ]
+
+
+def test_detect_lowercase_special_filenames(tmp_path: Path) -> None:
+    snapshot = create_snapshot(
+        tmp_path,
+        ["dockerfile", "makefile", "containerfile.prod"],
+    )
+
+    report = LanguageDetector().detect(snapshot)
+
+    detected = {
+        item.language: item.file_count
+        for item in report.languages
+    }
+
+    assert detected == {"Dockerfile": 2, "Makefile": 1}
+    assert report.detected_files == 3
+
+
+def test_similar_names_are_not_detected_as_dockerfiles(
+    tmp_path: Path,
+) -> None:
+    snapshot = create_snapshot(
+        tmp_path,
+        [
+            "DockerfileHelper.java",
+            "Dockerfile.prod",
+            "ContainerfileBuilder.go",
+        ],
+    )
+
+    report = LanguageDetector().detect(snapshot)
+
+    detected = {
+        item.language: item.file_count
+        for item in report.languages
+    }
+
+    assert detected == {
+        "Dockerfile": 1,
+        "Go": 1,
+        "Java": 1,
+    }
