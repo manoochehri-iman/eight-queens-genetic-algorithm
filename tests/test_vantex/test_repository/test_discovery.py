@@ -161,10 +161,10 @@ def test_report_unreadable_file_and_continue(
 
     original_stat = Path.stat
 
-    def fake_stat(self):
+    def fake_stat(self, *args, **kwargs):
         if self.name == "broken.py":
             raise OSError("Permission denied")
-        return original_stat(self)
+        return original_stat(self, *args, **kwargs)
 
     monkeypatch.setattr(Path, "stat", fake_stat)
 
