@@ -198,19 +198,20 @@ class GitAnalyzer:
             if len(parts) != 3:
                 continue
 
-            additions, deletions, path = parts
+            additions_text, deletions_text, path = parts
 
             statistics[path] = (
-                int(additions) if additions.isdigit() else 0,
-                int(deletions) if deletions.isdigit() else 0,
+                int(additions_text) if additions_text.isdigit() else 0,
+                int(deletions_text) if deletions_text.isdigit() else 0,
             )
 
         changed_files = []
+        no_statistics: tuple[int, int] = (0, 0)
 
         for path, status in statuses.items():
             additions, deletions = statistics.get(
                 path,
-                (0, 0),
+                no_statistics,
             )
 
             changed_files.append(

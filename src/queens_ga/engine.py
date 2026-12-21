@@ -4,7 +4,6 @@ import random
 
 from queens_ga.config import GAConfig
 
-
 Chromosome = list[int]
 
 

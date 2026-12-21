@@ -1,5 +1,6 @@
 from collections import Counter
 from dataclasses import dataclass
+from typing import ClassVar
 
 from vantex.repository.discovery import RepositorySnapshot
 
@@ -25,7 +26,7 @@ class LanguageReport:
 class LanguageDetector:
     """Detect programming languages from repository file extensions."""
 
-    EXTENSION_MAP = {
+    EXTENSION_MAP: ClassVar[dict[str, str]] = {
         ".py": "Python",
         ".js": "JavaScript",
         ".jsx": "JavaScript",
@@ -93,7 +94,7 @@ class LanguageDetector:
         ".makefile": "Makefile",
     }
 
-    SPECIAL_FILENAMES = {
+    SPECIAL_FILENAMES: ClassVar[dict[str, str]] = {
         "Dockerfile": "Dockerfile",
         "Containerfile": "Dockerfile",
         "Makefile": "Makefile",
@@ -105,7 +106,7 @@ class LanguageDetector:
         "Procfile": "Procfile",
     }
 
-    SPECIAL_FILENAME_PREFIXES = {
+    SPECIAL_FILENAME_PREFIXES: ClassVar[dict[str, str]] = {
         "Dockerfile": "Dockerfile",
         "Containerfile": "Dockerfile",
     }
