@@ -186,6 +186,9 @@ def test_detect_common_root_config_files(tmp_path: Path) -> None:
         ("CHANGELOG.md", True),
         ("docs/guide.rst", True),
         ("documentation/api.md", True),
+        ("CHANGES.txt", True),
+        ("src/changes.py", False),
+        ("src/documentation.py", False),
         ("docs/data.json", False),
         ("src/notes.md", False),
         ("tests/fixtures/notes.md", False),
@@ -207,6 +210,27 @@ def test_documentation_classification(
     documented = [file.path for file in metadata.documentation_files]
 
     assert documented == ([relative_path] if expected else [])
+
+
+def test_detect_container_and_makefile_variants(tmp_path: Path) -> None:
+    filenames = (
+        "Dockerfile.prod",
+        "containerfile.dev",
+        "dockerfile",
+        "makefile",
+        "GNUmakefile.dev",
+        "DockerfileHelper.java",
+    )
+
+    for filename in filenames:
+        (tmp_path / filename).write_text("", encoding="utf-8")
+
+    snapshot = RepositoryDiscovery().discover(tmp_path)
+    metadata = RepositoryMetadataAnalyzer().analyze(snapshot)
+
+    assert {file.path for file in metadata.important_files} == set(
+        filenames[:-1]
+    )
 
 
 def test_analyze_requires_repository_snapshot() -> None:

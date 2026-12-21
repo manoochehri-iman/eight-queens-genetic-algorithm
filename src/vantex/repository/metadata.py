@@ -61,6 +61,13 @@ class RepositoryMetadataAnalyzer:
         "license.txt",
     })
 
+    IMPORTANT_FILENAME_PREFIXES = (
+        "dockerfile",
+        "containerfile",
+        "makefile",
+        "gnumakefile",
+    )
+
     DOCUMENTATION_FILENAMES = frozenset({
         "readme",
         "contributing",
@@ -73,6 +80,10 @@ class RepositoryMetadataAnalyzer:
         ".md",
         ".rst",
     })
+
+    DOCUMENTATION_NAME_EXTENSIONS = (
+        DOCUMENTATION_EXTENSIONS | frozenset({".txt"})
+    )
 
     DOCUMENTATION_DIRECTORY_NAMES = frozenset({
         "docs",
@@ -185,7 +196,13 @@ class RepositoryMetadataAnalyzer:
                 len(parent_parts),
             )
 
-            if lowercase_filename in self.IMPORTANT_FILENAMES:
+            if (
+                lowercase_filename in self.IMPORTANT_FILENAMES
+                or self._matches_filename_prefix(
+                    lowercase_filename,
+                    self.IMPORTANT_FILENAME_PREFIXES,
+                )
+            ):
                 important_files.append(file)
 
             if self._is_test_file(parts):
@@ -213,6 +230,16 @@ class RepositoryMetadataAnalyzer:
             important_files=tuple(important_files),
             test_files=tuple(test_files),
             documentation_files=tuple(documentation_files),
+        )
+
+    @staticmethod
+    def _matches_filename_prefix(
+        filename: str,
+        prefixes: tuple[str, ...],
+    ) -> bool:
+        return any(
+            filename == prefix or filename.startswith(prefix + ".")
+            for prefix in prefixes
         )
 
     @classmethod
@@ -275,14 +302,22 @@ class RepositoryMetadataAnalyzer:
     ) -> bool:
         name_without_extension = filename.rsplit(".", 1)[0]
         directories = {part.lower() for part in parent_parts}
+        lowercase_extension = extension.lower()
 
         if directories & cls.TEST_SUPPORT_DIRECTORY_NAMES:
+            return False
+
+        if (
+            lowercase_extension
+            and lowercase_extension
+            not in cls.DOCUMENTATION_NAME_EXTENSIONS
+        ):
             return False
 
         if name_without_extension in cls.DOCUMENTATION_FILENAMES:
             return True
 
-        if extension.lower() not in cls.DOCUMENTATION_EXTENSIONS:
+        if lowercase_extension not in cls.DOCUMENTATION_EXTENSIONS:
             return False
 
         return (
