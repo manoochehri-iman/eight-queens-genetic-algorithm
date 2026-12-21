@@ -106,6 +106,11 @@ class LanguageDetector:
         "Procfile": "Procfile",
     }
 
+    SPECIAL_FILENAME_PREFIXES = {
+        "Dockerfile": "Dockerfile",
+        "Containerfile": "Dockerfile",
+    }
+
     def detect(self, snapshot: RepositorySnapshot) -> LanguageReport:
         counts: Counter[str] = Counter()
         detected_files = 0
@@ -114,6 +119,14 @@ class LanguageDetector:
             filename = file.path.rsplit("/", 1)[-1]
 
             language = self.SPECIAL_FILENAMES.get(filename)
+
+            if language is None:
+                for prefix, detected in (
+                    self.SPECIAL_FILENAME_PREFIXES.items()
+                ):
+                    if filename.startswith(prefix):
+                        language = detected
+                        break
 
             if language is None:
                 language = self.EXTENSION_MAP.get(file.extension.lower())
