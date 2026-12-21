@@ -18,6 +18,8 @@ dependencies = []
 dev = [
     "pytest>=8.0",
     "pytest-cov>=6.0",
+    "ruff>=0.17",
+    "mypy>=2.5",
 ]
 
 [project.scripts]
@@ -33,3 +35,14 @@ where = ["src"]
 [tool.pytest.ini_options]
 testpaths = ["tests"]
 pythonpath = ["src"]
+
+[tool.ruff.lint]
+# TRY004 would force ValueError -> TypeError in FileChange, which is a
+# public API/semantic change and is intentionally left for a separate decision.
+ignore = ["TRY004"]
+
+[tool.mypy]
+files = ["src"]
+python_version = "3.10"
+strict = true
+warn_unused_ignores = true
