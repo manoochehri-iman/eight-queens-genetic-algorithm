@@ -3,6 +3,8 @@ name: Python Tests
 
 on:
   push:
+    branches:
+      - main
   pull_request:
     branches:
       - main
@@ -41,4 +43,4 @@ jobs:
 
       - name: Run tests with coverage
         run: |
-          python -m pytest --cov=queens_ga --cov-report=term-missing -v
+          python -m pytest --cov=queens_ga --cov=vantex --cov=project_updates --cov-report=term-missing -v
