@@ -13,8 +13,8 @@ permissions:
 
 jobs:
   test:
-    name: Python ${{ matrix.python-version }}
-    runs-on: ubuntu-latest
+    name: Python ${{ matrix.python-version }} on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
 
     strategy:
       fail-fast: false
@@ -25,6 +25,13 @@ jobs:
           - "3.12"
           - "3.13"
           - "3.14"
+        os:
+          - ubuntu-latest
+        include:
+          # Development happens on Windows; keep one Windows job only,
+          # so the free-plan CI minute budget stays predictable.
+          - python-version: "3.14"
+            os: windows-latest
 
     steps:
       - name: Checkout repository
