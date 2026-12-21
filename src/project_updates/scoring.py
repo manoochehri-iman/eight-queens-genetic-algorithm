@@ -1,3 +1,5 @@
+from typing import ClassVar
+
 from project_updates.models import (
     ChangeType,
     CommitAnalysis,
@@ -9,7 +11,7 @@ from project_updates.models import (
 class CommitScorer:
     """Calculate the importance of a commit using deterministic rules."""
 
-    BASE_SCORES = {
+    BASE_SCORES: ClassVar[dict[ChangeType, int]] = {
         ChangeType.FEATURE: 35,
         ChangeType.BUG_FIX: 30,
         ChangeType.PERFORMANCE: 35,
@@ -28,8 +30,10 @@ class CommitScorer:
     ) -> CommitAnalysis:
         score = self.BASE_SCORES[change_type]
         reasons: list[str] = [
-            f"Base score for {change_type.value}: "
-            f"{self.BASE_SCORES[change_type]} points."
+            (
+                f"Base score for {change_type.value}: "
+                f"{self.BASE_SCORES[change_type]} points."
+            )
         ]
 
         file_count = len(commit.changed_files)

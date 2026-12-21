@@ -32,6 +32,7 @@ def test_python_examples_run(document: str, index: int) -> None:
         capture_output=True,
         text=True,
         timeout=120,
+        check=False,
     )
 
     assert result.returncode == 0, result.stderr
@@ -44,6 +45,7 @@ def test_queens_ga_help_matches_documented_options() -> None:
         capture_output=True,
         text=True,
         timeout=120,
+        check=False,
     )
 
     assert result.returncode == 0, result.stderr
