@@ -1,0 +1,95 @@
+from pathlib import Path
+
+import pytest
+
+from vantex.cli import build_report, main
+from vantex.repository.discovery import RepositoryDiscovery
+
+
+def create_repository(tmp_path: Path) -> None:
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "main.py").write_text("print('hi')\n", encoding="utf-8")
+    (tmp_path / "README.md").write_text("# Example\n", encoding="utf-8")
+    (tmp_path / "Dockerfile").write_text("FROM python\n", encoding="utf-8")
+    (tmp_path / "tests" / "test_main.py").write_text(
+        "def test_main(): pass\n",
+        encoding="utf-8",
+    )
+
+
+def test_build_report_contains_documented_sections(tmp_path: Path) -> None:
+    create_repository(tmp_path)
+    snapshot = RepositoryDiscovery().discover(tmp_path)
+
+    report = build_report(snapshot)
+
+    assert report.startswith("# VANTEX repository report")
+    assert "- Files: 4" in report
+    assert "| Python | 2 | 50.0% |" in report
+    assert "- `Dockerfile`" in report
+    assert "- `tests/test_main.py`" in report
+    assert "- `README.md`" in report
+    assert "## Warnings" in report
+
+
+def test_build_report_is_deterministic(tmp_path: Path) -> None:
+    create_repository(tmp_path)
+    snapshot = RepositoryDiscovery().discover(tmp_path)
+
+    assert build_report(snapshot) == build_report(snapshot)
+
+
+def test_build_report_for_empty_repository(tmp_path: Path) -> None:
+    snapshot = RepositoryDiscovery().discover(tmp_path)
+
+    report = build_report(snapshot)
+
+    assert "- Files: 0" in report
+    assert "_No files detected._" in report
+    assert report.count("_None._") == 4
+
+
+def test_main_prints_report(tmp_path: Path, capsys: pytest.CaptureFixture) -> None:
+    create_repository(tmp_path)
+
+    exit_code = main(["analyze", str(tmp_path)])
+
+    assert exit_code == 0
+    assert "# VANTEX repository report" in capsys.readouterr().out
+
+
+def test_main_writes_report_to_output(tmp_path: Path) -> None:
+    create_repository(tmp_path)
+    output = tmp_path / "report.md"
+
+    exit_code = main(
+        ["analyze", str(tmp_path), "--output", str(output)]
+    )
+
+    assert exit_code == 0
+    assert output.read_text(encoding="utf-8").startswith(
+        "# VANTEX repository report"
+    )
+
+
+def test_main_reports_nonexistent_path(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture,
+) -> None:
+    missing = tmp_path / "missing"
+
+    exit_code = main(["analyze", str(missing)])
+
+    assert exit_code == 2
+    assert "does not exist" in capsys.readouterr().err
+
+
+def test_main_reports_unwritable_output(tmp_path: Path) -> None:
+    create_repository(tmp_path)
+    output = tmp_path / "missing-dir" / "report.md"
+
+    exit_code = main(
+        ["analyze", str(tmp_path), "--output", str(output)]
+    )
+
+    assert exit_code == 2
