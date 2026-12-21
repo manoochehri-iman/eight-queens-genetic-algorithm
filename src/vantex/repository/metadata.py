@@ -42,8 +42,23 @@ class RepositoryMetadataAnalyzer:
         "composer.json",
         "gemfile",
         "makefile",
+        "justfile",
+        "procfile",
         "dockerfile",
+        "dockerfile.dev",
         "docker-compose.yml",
+        "docker-compose.yaml",
+        "manifest.in",
+        "tox.ini",
+        "pytest.ini",
+        "noxfile.py",
+        ".gitignore",
+        ".gitattributes",
+        ".editorconfig",
+        ".pre-commit-config.yaml",
+        "license",
+        "license.md",
+        "license.txt",
     })
 
     DOCUMENTATION_FILENAMES = frozenset({
@@ -57,6 +72,11 @@ class RepositoryMetadataAnalyzer:
     DOCUMENTATION_EXTENSIONS = frozenset({
         ".md",
         ".rst",
+    })
+
+    DOCUMENTATION_DIRECTORY_NAMES = frozenset({
+        "docs",
+        "documentation",
     })
 
     TEST_DIRECTORY_NAMES = frozenset({
@@ -121,6 +141,12 @@ class RepositoryMetadataAnalyzer:
     })
 
     def __init__(self, largest_files_limit: int = 10) -> None:
+        if isinstance(largest_files_limit, bool) or not isinstance(
+            largest_files_limit,
+            int,
+        ):
+            raise TypeError("largest_files_limit must be an integer.")
+
         if largest_files_limit < 0:
             raise ValueError("largest_files_limit cannot be negative.")
 
@@ -130,6 +156,9 @@ class RepositoryMetadataAnalyzer:
         self,
         snapshot: RepositorySnapshot,
     ) -> RepositoryMetadata:
+        if not isinstance(snapshot, RepositorySnapshot):
+            raise TypeError("snapshot must be a RepositorySnapshot.")
+
         directories: set[str] = set()
         maximum_depth = 0
 
@@ -245,12 +274,18 @@ class RepositoryMetadataAnalyzer:
         parent_parts: list[str],
     ) -> bool:
         name_without_extension = filename.rsplit(".", 1)[0]
+        directories = {part.lower() for part in parent_parts}
+
+        if directories & cls.TEST_SUPPORT_DIRECTORY_NAMES:
+            return False
+
+        if name_without_extension in cls.DOCUMENTATION_FILENAMES:
+            return True
+
+        if extension.lower() not in cls.DOCUMENTATION_EXTENSIONS:
+            return False
 
         return (
-            name_without_extension in cls.DOCUMENTATION_FILENAMES
-            or extension.lower() in cls.DOCUMENTATION_EXTENSIONS
-            or any(
-                part.lower() in {"docs", "documentation"}
-                for part in parent_parts
-            )
+            not directories
+            or bool(directories & cls.DOCUMENTATION_DIRECTORY_NAMES)
         )
