@@ -1,0 +1,51 @@
+import re
+import subprocess
+import sys
+from pathlib import Path
+
+import pytest
+
+REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
+DOCUMENTS = ("README.md", "docs/VANTEX.md")
+PYTHON_BLOCK = re.compile(r"```python\n(.*?)```", re.DOTALL)
+
+
+def python_examples(document: str) -> list[str]:
+    text = (REPOSITORY_ROOT / document).read_text(encoding="utf-8")
+    return PYTHON_BLOCK.findall(text)
+
+
+@pytest.mark.parametrize(
+    ("document", "index"),
+    [
+        (document, index)
+        for document in DOCUMENTS
+        for index in range(len(python_examples(document)))
+    ],
+)
+def test_python_examples_run(document: str, index: int) -> None:
+    example = python_examples(document)[index]
+
+    result = subprocess.run(
+        [sys.executable, "-c", example],
+        cwd=REPOSITORY_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+
+    assert result.returncode == 0, result.stderr
+
+
+def test_queens_ga_help_matches_documented_options() -> None:
+    result = subprocess.run(
+        [sys.executable, "-m", "queens_ga", "--help"],
+        cwd=REPOSITORY_ROOT,
+        capture_output=True,
+        text=True,
+        timeout=120,
+    )
+
+    assert result.returncode == 0, result.stderr
+    assert "--size" in result.stdout
+    assert "--csv-output" in result.stdout
