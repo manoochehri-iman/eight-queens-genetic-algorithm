@@ -56,6 +56,24 @@ def test_detect_special_filenames(tmp_path: Path) -> None:
     }
 
 
+def test_detect_dockerfile_variants(tmp_path: Path) -> None:
+    snapshot = create_snapshot(
+        tmp_path,
+        ["Dockerfile", "Dockerfile.dev", "Containerfile.prod"],
+    )
+
+    report = LanguageDetector().detect(snapshot)
+
+    detected = {
+        item.language: item.file_count
+        for item in report.languages
+    }
+
+    assert detected == {"Dockerfile": 3}
+    assert report.detected_files == 3
+    assert report.undetected_files == 0
+
+
 def test_ignore_unsupported_extensions(tmp_path: Path) -> None:
     snapshot = create_snapshot(
         tmp_path,
@@ -93,7 +111,9 @@ def test_detect_multiple_languages(tmp_path: Path) -> None:
         item.percentage for item in report.languages
     )
 
-    assert round(total_percentage, 2) == 100.02
+    # Per-language rounding can shift the displayed total by a few
+    # hundredths; it must stay within one rounding step per language.
+    assert abs(total_percentage - 100) < 0.1
 
 
 def test_detect_empty_repository(tmp_path: Path) -> None:
