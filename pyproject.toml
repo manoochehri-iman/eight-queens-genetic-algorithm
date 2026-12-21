@@ -1,17 +1,17 @@
 
 [build-system]
-requires = ["setuptools>=68"]
+requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [project]
 name = "eight-queens-genetic-algorithm"
 version = "1.0.0"
-description = "An extensible genetic algorithm solver for the N-Queens problem."
+description = "A genetic algorithm solver for the N-Queens problem with VANTEX repository analysis tooling."
 readme = "README.md"
 requires-python = ">=3.10"
 license = "MIT"
 authors = [
-    { name = "Iman", email = "halazoon53@gmail.com" },
+    { name = "Iman", email = "301532955+manoochehri-iman@users.noreply.github.com" },
 ]
 dependencies = []
 
