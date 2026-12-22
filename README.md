@@ -82,7 +82,7 @@ Current limitations: merge commits are excluded by default, renames are not dete
 
 ## VANTEX
 
-VANTEX reads a local directory and summarises its files, structural metadata, documentation, test files and detected languages. Reports have four detail levels: `simple` for non-technical users, `standard` (default) for junior users, `medium` for a practical report plus an import summary, and `advanced` for senior users with the full Python import list. The Python API exposes the same data as dataclasses.
+VANTEX reads a local directory and summarises its files, structural metadata, documentation, test files and detected languages. Reports have four detail levels: `simple` for non-technical users, `standard` (default) for junior users, `medium` for a practical report plus an import summary, and `advanced` for senior users with the full Python import list, import cycles and branching-complexity hotspots. The Python API exposes the same data as dataclasses.
 
 ```bash
 vantex analyze .
