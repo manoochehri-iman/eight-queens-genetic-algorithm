@@ -1,4 +1,5 @@
 import ast
+from collections.abc import Sequence
 from dataclasses import dataclass
 
 from vantex.repository.discovery import RepositorySnapshot
@@ -78,6 +79,16 @@ def relative_targets(
     return [".".join([*base, alias.name]) for alias in node.names]
 
 
+def module_map(python_files: Sequence[str]) -> dict[str, str]:
+    """Map importable module names to repository-relative Python paths."""
+
+    modules: dict[str, str] = {}
+    for path in python_files:
+        for name in module_names(path):
+            modules.setdefault(name, path)
+    return modules
+
+
 class ImportAnalyzer:
     """Inventory Python imports using only the standard-library AST."""
 
@@ -133,11 +144,7 @@ class ImportAnalyzer:
 
     @staticmethod
     def _module_map(python_files: tuple[str, ...]) -> dict[str, str]:
-        modules: dict[str, str] = {}
-        for path in python_files:
-            for name in module_names(path):
-                modules.setdefault(name, path)
-        return modules
+        return module_map(python_files)
 
     @staticmethod
     def _source_module(path: str, modules: dict[str, str]) -> str:
