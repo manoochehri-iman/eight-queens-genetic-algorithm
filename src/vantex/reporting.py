@@ -1,3 +1,4 @@
+import json
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
@@ -29,11 +30,12 @@ class ReportContext:
 
 @dataclass(frozen=True, slots=True)
 class SectionDefinition:
-    """One row in the report registry: a stable name, title and renderer."""
+    """One row in the report registry: a stable name, title and renderers."""
 
     name: str
     title: str
     render: Callable[[ReportContext], list[str]]
+    data: Callable[[ReportContext], object] | None = None
 
 
 def _language_lines(items: Sequence[LanguageDetection]) -> list[str]:
@@ -131,29 +133,135 @@ def _render_import_summary(context: ReportContext) -> list[str]:
     ]
 
 
+def _data_plain_summary(context: ReportContext) -> dict[str, int]:
+    return {
+        "files": context.snapshot.file_count,
+        "folders": context.metadata.directory_count,
+        "skipped": len(context.snapshot.warnings),
+    }
+
+
+def _data_summary(context: ReportContext) -> dict[str, int]:
+    return {
+        "files": context.snapshot.file_count,
+        "directories": context.metadata.directory_count,
+        "maximum_depth": context.metadata.maximum_depth,
+        "total_size_bytes": context.metadata.total_size_bytes,
+        "important_files": len(context.metadata.important_files),
+        "test_files": len(context.metadata.test_files),
+        "documentation_files": len(context.metadata.documentation_files),
+        "detected_files": context.language_report.detected_files,
+        "undetected_files": context.language_report.undetected_files,
+        "warnings": len(context.snapshot.warnings),
+    }
+
+
+def _data_languages(
+    items: Sequence[LanguageDetection],
+) -> list[dict[str, object]]:
+    return [
+        {
+            "language": item.language,
+            "files": item.file_count,
+            "percentage": item.percentage,
+        }
+        for item in items
+    ]
+
+
+def _data_paths(files: Sequence[RepositoryFile]) -> list[str]:
+    return [file.path for file in files]
+
+
+def _data_warnings(context: ReportContext) -> list[dict[str, str]]:
+    return [
+        {
+            "code": warning.code.value,
+            "path": warning.path,
+            "severity": warning.severity.value,
+            "message": warning.message,
+        }
+        for warning in context.snapshot.warnings
+    ]
+
+
+def _data_internal_imports(context: ReportContext) -> list[dict[str, str]]:
+    return [
+        {"source": edge.source, "target": edge.target}
+        for edge in context.import_report.internal_imports
+    ]
+
+
+def _data_import_summary(context: ReportContext) -> dict[str, int]:
+    report = context.import_report
+    return {
+        "python_files": len(report.python_files),
+        "internal_imports": len(report.internal_imports),
+        "external_packages": len(report.external_modules),
+        "unparsed_files": len(report.unparsed_files),
+    }
+
+
 SECTION_REGISTRY: tuple[SectionDefinition, ...] = (
-    SectionDefinition("plain_summary", "At a glance", _render_plain_summary),
-    SectionDefinition("summary", "Summary", _render_summary),
-    SectionDefinition("languages", "Languages", _render_languages),
-    SectionDefinition("data_and_docs", "Data & docs", _render_data_and_docs),
     SectionDefinition(
-        "important_files", "Important files", _render_important_files
+        "plain_summary",
+        "At a glance",
+        _render_plain_summary,
+        _data_plain_summary,
     ),
-    SectionDefinition("test_files", "Test files", _render_test_files),
+    SectionDefinition("summary", "Summary", _render_summary, _data_summary),
+    SectionDefinition(
+        "languages",
+        "Languages",
+        _render_languages,
+        lambda context: _data_languages(context.language_report.languages),
+    ),
+    SectionDefinition(
+        "data_and_docs",
+        "Data & docs",
+        _render_data_and_docs,
+        lambda context: _data_languages(
+            context.language_report.data_and_docs
+        ),
+    ),
+    SectionDefinition(
+        "important_files",
+        "Important files",
+        _render_important_files,
+        lambda context: _data_paths(context.metadata.important_files),
+    ),
+    SectionDefinition(
+        "test_files",
+        "Test files",
+        _render_test_files,
+        lambda context: _data_paths(context.metadata.test_files),
+    ),
     SectionDefinition(
         "documentation_files",
         "Documentation files",
         _render_documentation_files,
-    ),
-    SectionDefinition("warnings", "Warnings", _render_warnings),
-    SectionDefinition(
-        "import_summary", "Import summary", _render_import_summary
+        lambda context: _data_paths(context.metadata.documentation_files),
     ),
     SectionDefinition(
-        "internal_imports", "Internal imports", _render_internal_imports
+        "warnings", "Warnings", _render_warnings, _data_warnings
     ),
     SectionDefinition(
-        "external_packages", "External packages", _render_external_packages
+        "import_summary",
+        "Import summary",
+        _render_import_summary,
+        _data_import_summary,
+    ),
+    SectionDefinition(
+        "internal_imports",
+        "Internal imports",
+        _render_internal_imports,
+        _data_internal_imports,
+    ),
+    SectionDefinition(
+        "external_packages",
+        "External packages",
+        _render_external_packages,
+        lambda context: list(context.import_report.external_modules),
     ),
 )
 
@@ -205,6 +313,16 @@ def sections_for(level: str) -> tuple[SectionDefinition, ...]:
 
 STANDARD_SECTIONS = sections_for("standard")
 REPORT_LEVELS = ("simple", "standard", "medium", "advanced")
+REPORT_FORMATS = ("markdown", "json")
+
+
+def _build_context(snapshot: RepositorySnapshot) -> ReportContext:
+    return ReportContext(
+        snapshot=snapshot,
+        metadata=RepositoryMetadataAnalyzer().analyze(snapshot),
+        language_report=LanguageDetector().detect(snapshot),
+        import_report=ImportAnalyzer().analyze(snapshot),
+    )
 
 
 def build_report(
@@ -213,12 +331,7 @@ def build_report(
 ) -> str:
     """Render a deterministic Markdown report from registered sections."""
 
-    context = ReportContext(
-        snapshot=snapshot,
-        metadata=RepositoryMetadataAnalyzer().analyze(snapshot),
-        language_report=LanguageDetector().detect(snapshot),
-        import_report=ImportAnalyzer().analyze(snapshot),
-    )
+    context = _build_context(snapshot)
 
     lines = ["# VANTEX repository report", ""]
     for index, section in enumerate(sections):
@@ -228,3 +341,22 @@ def build_report(
         lines.extend(section.render(context))
 
     return "\n".join(lines) + "\n"
+
+
+def build_json_report(
+    snapshot: RepositorySnapshot,
+    sections: Sequence[SectionDefinition] = STANDARD_SECTIONS,
+) -> str:
+    """Render the selected sections as deterministic machine-readable JSON."""
+
+    context = _build_context(snapshot)
+    payload = {
+        section.name: (
+            section.data(context)
+            if section.data is not None
+            else {"lines": section.render(context)}
+        )
+        for section in sections
+    }
+
+    return json.dumps(payload, indent=2, ensure_ascii=False) + "\n"
