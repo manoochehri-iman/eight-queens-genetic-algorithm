@@ -121,6 +121,23 @@ def test_advanced_level_shows_import_sections(
     assert "## External packages" in out
 
 
+def test_module_entry_point_runs_cli(tmp_path: Path) -> None:
+    import subprocess
+    import sys
+
+    create_repository(tmp_path)
+
+    result = subprocess.run(
+        [sys.executable, "-m", "vantex", "analyze", str(tmp_path)],
+        capture_output=True,
+        text=True,
+        check=False,
+    )
+
+    assert result.returncode == 0
+    assert "# VANTEX repository report" in result.stdout
+
+
 def test_main_writes_report_to_output(tmp_path: Path) -> None:
     create_repository(tmp_path)
     output = tmp_path / "report.md"
