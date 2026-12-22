@@ -3,9 +3,25 @@ from pathlib import Path
 import pytest
 
 from vantex.repository.discovery import (
+    WARNING_REGISTRY,
+    DiscoveryWarning,
     RepositoryDiscovery,
     RepositoryDiscoveryError,
+    RepositorySnapshot,
+    WarningCode,
+    WarningSeverity,
 )
+
+
+def has_warning(
+    snapshot: RepositorySnapshot,
+    code: WarningCode,
+    path: str,
+) -> bool:
+    return any(
+        warning.code is code and warning.path == path
+        for warning in snapshot.warnings
+    )
 
 
 def test_discover_files_from_repository(tmp_path: Path) -> None:
@@ -85,7 +101,9 @@ def test_support_custom_ignored_directories(tmp_path: Path) -> None:
     snapshot = discovery.discover(tmp_path)
 
     assert snapshot.file_count == 1
-    assert "Ignored directory skipped: generated" in snapshot.warnings
+    assert has_warning(
+        snapshot, WarningCode.IGNORED_DIRECTORY, "generated"
+    )
 
 
 def test_custom_ignores_extend_defaults(tmp_path: Path) -> None:
@@ -104,10 +122,12 @@ def test_custom_ignores_extend_defaults(tmp_path: Path) -> None:
     snapshot = discovery.discover(tmp_path)
 
     assert [file.path for file in snapshot.files] == ["main.py"]
-    assert "Ignored directory skipped: .venv" in snapshot.warnings
-    assert "Ignored directory skipped: generated" in snapshot.warnings
-    assert "Ignored file skipped: .coverage" in snapshot.warnings
-    assert "Ignored file skipped: secrets.env" in snapshot.warnings
+    assert has_warning(snapshot, WarningCode.IGNORED_DIRECTORY, ".venv")
+    assert has_warning(
+        snapshot, WarningCode.IGNORED_DIRECTORY, "generated"
+    )
+    assert has_warning(snapshot, WarningCode.IGNORED_FILE, ".coverage")
+    assert has_warning(snapshot, WarningCode.IGNORED_FILE, "secrets.env")
 
 
 def test_empty_custom_ignores_keep_defaults(tmp_path: Path) -> None:
@@ -123,8 +143,8 @@ def test_empty_custom_ignores_keep_defaults(tmp_path: Path) -> None:
     snapshot = discovery.discover(tmp_path)
 
     assert [file.path for file in snapshot.files] == ["main.py"]
-    assert "Ignored directory skipped: .venv" in snapshot.warnings
-    assert "Ignored file skipped: .coverage" in snapshot.warnings
+    assert has_warning(snapshot, WarningCode.IGNORED_DIRECTORY, ".venv")
+    assert has_warning(snapshot, WarningCode.IGNORED_FILE, ".coverage")
 
 
 def test_reject_nonexistent_repository() -> None:
@@ -160,8 +180,8 @@ def test_report_default_ignored_entries(tmp_path: Path) -> None:
     snapshot = RepositoryDiscovery().discover(tmp_path)
 
     assert [file.path for file in snapshot.files] == ["main.py"]
-    assert "Ignored directory skipped: build" in snapshot.warnings
-    assert "Ignored file skipped: .coverage" in snapshot.warnings
+    assert has_warning(snapshot, WarningCode.IGNORED_DIRECTORY, "build")
+    assert has_warning(snapshot, WarningCode.IGNORED_FILE, ".coverage")
 
 
 def test_report_unreadable_directory_without_aborting(
@@ -184,9 +204,8 @@ def test_report_unreadable_directory_without_aborting(
     snapshot = RepositoryDiscovery().discover(tmp_path)
 
     assert [file.path for file in snapshot.files] == ["main.py"]
-    assert any(
-        "Unreadable directory skipped: locked" in warning
-        for warning in snapshot.warnings
+    assert has_warning(
+        snapshot, WarningCode.UNREADABLE_DIRECTORY, "locked"
     )
 
 
@@ -211,8 +230,8 @@ def test_report_symlinked_directory(
     snapshot = RepositoryDiscovery().discover(tmp_path)
 
     assert [file.path for file in snapshot.files] == ["main.py"]
-    assert (
-        "Symlinked directory skipped: linked" in snapshot.warnings
+    assert has_warning(
+        snapshot, WarningCode.SYMLINKED_DIRECTORY, "linked"
     )
 
 
@@ -227,7 +246,9 @@ def test_report_unreadable_file_and_continue(
 
     def fake_stat(self, *args, **kwargs):
         if self.name == "broken.py":
-            raise OSError("Permission denied")
+            error = OSError("Permission denied")
+            error.strerror = "Permission denied"
+            raise error
         return original_stat(self, *args, **kwargs)
 
     monkeypatch.setattr(Path, "stat", fake_stat)
@@ -235,7 +256,74 @@ def test_report_unreadable_file_and_continue(
     snapshot = RepositoryDiscovery().discover(tmp_path)
 
     assert [file.path for file in snapshot.files] == ["main.py"]
-    assert any(
-        "Unreadable file skipped: broken.py" in warning
+    assert has_warning(snapshot, WarningCode.UNREADABLE_FILE, "broken.py")
+    unreadable = next(
+        warning
         for warning in snapshot.warnings
+        if warning.code is WarningCode.UNREADABLE_FILE
     )
+    assert unreadable.detail == "Permission denied"
+
+
+@pytest.mark.parametrize(
+    ("code", "detail", "expected"),
+    [
+        (
+            WarningCode.UNREADABLE_DIRECTORY,
+            "",
+            "Unreadable directory skipped: .venv",
+        ),
+        (
+            WarningCode.SYMLINKED_DIRECTORY,
+            "",
+            "Symlinked directory skipped: .venv",
+        ),
+        (
+            WarningCode.IGNORED_DIRECTORY,
+            "",
+            "Ignored directory skipped: .venv",
+        ),
+        (
+            WarningCode.IGNORED_FILE,
+            "",
+            "Ignored file skipped: .venv",
+        ),
+        (
+            WarningCode.NON_REGULAR_FILE,
+            "",
+            "Non-regular file skipped: .venv",
+        ),
+        (
+            WarningCode.UNREADABLE_FILE,
+            "Permission denied",
+            "Unreadable file skipped: .venv (Permission denied)",
+        ),
+    ],
+)
+def test_warning_messages_match_previous_output(
+    code: WarningCode,
+    detail: str,
+    expected: str,
+) -> None:
+    warning = DiscoveryWarning(code, ".venv", detail)
+
+    assert warning.message == expected
+    assert str(warning) == expected
+
+
+def test_warning_registry_is_complete() -> None:
+    assert set(WARNING_REGISTRY) == set(WarningCode)
+
+    for code, definition in WARNING_REGISTRY.items():
+        rendered = definition.template.format(path="p", detail="d")
+        assert "{" not in rendered
+        assert definition.severity in WarningSeverity
+        assert DiscoveryWarning(code, "p", "d").severity is (
+            definition.severity
+        )
+
+
+def test_warning_definition_is_shared() -> None:
+    warning = DiscoveryWarning(WarningCode.IGNORED_DIRECTORY, ".venv")
+
+    assert warning.definition is WARNING_REGISTRY[warning.code]
