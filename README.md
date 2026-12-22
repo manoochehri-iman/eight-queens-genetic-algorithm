@@ -103,6 +103,7 @@ report = LanguageDetector().detect(snapshot)
 print("Files:", snapshot.file_count)
 print("Test files:", [file.path for file in metadata.test_files])
 print("Languages:", [(item.language, item.file_count) for item in report.languages])
+print("Data & docs:", [(item.language, item.file_count) for item in report.data_and_docs])
 ```
 
 See [docs/VANTEX.md](docs/VANTEX.md) for the full API, a runnable example, known limitations and the roadmap.
