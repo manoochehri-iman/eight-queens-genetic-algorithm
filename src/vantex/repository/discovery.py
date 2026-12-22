@@ -63,16 +63,15 @@ class RepositoryDiscovery:
         ignored_directories: set[str] | None = None,
         ignored_files: set[str] | None = None,
     ) -> None:
+        # Custom patterns extend the defaults; they never remove them.
         self.ignored_directories = (
             self.DEFAULT_IGNORED_DIRECTORIES
-            if ignored_directories is None
-            else frozenset(ignored_directories)
+            | frozenset(ignored_directories or ())
         )
 
         self.ignored_files = (
             self.DEFAULT_IGNORED_FILES
-            if ignored_files is None
-            else frozenset(ignored_files)
+            | frozenset(ignored_files or ())
         )
 
     def discover(
