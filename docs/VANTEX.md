@@ -241,12 +241,14 @@ One core, four audiences. Use `vantex analyze . --level <level>`:
 
 | Audience | Level | What they get |
 |---|---|---|
-| Non-technical people | `simple` | A short summary, languages and warnings; no file lists or structural jargon |
+| Non-technical people | `simple` | A plain-language snapshot (main language, test/doc counts), languages and one-line skipped-item counts; no file lists or raw warning paths |
 | Junior | `standard` | The full default report, including file lists |
 | Medium | `medium` or API | The standard report plus a Python import summary (counts and top-level external packages, no full edge list) |
 | Senior | `advanced` or API | Everything above, plus the full internal import edges and external package list |
 
 `standard` is the default, so the existing report output is unchanged. The Python API (`ImportAnalyzer().analyze(snapshot)`) returns the same import data for tooling and tests.
+
+For `simple`, the profile sentences and grouped warning counts are derived only from detected file counts and `DiscoveryWarning.code`; no interpretation or quality judgement is added. In JSON the same data appears under `plain_profile` and `plain_warnings` (`ignored_items_skipped`, `other_items_skipped`), while the raw warning list remains under `warnings` in the other levels.
 
 ## Report sections
 
@@ -255,13 +257,15 @@ The CLI report is assembled from `SECTION_REGISTRY`. Each section has a stable `
 | Name | Title | Levels |
 |---|---|---|
 | `plain_summary` | At a glance | simple |
+| `plain_profile` | What this looks like | simple |
 | `summary` | Summary | standard, medium, advanced |
 | `languages` | Languages | all |
-| `data_and_docs` | Data & docs | all |
+| `data_and_docs` | Data & docs | standard, medium, advanced |
 | `important_files` | Important files | standard, medium, advanced |
 | `test_files` | Test files | standard, medium, advanced |
 | `documentation_files` | Documentation files | standard, medium, advanced |
-| `warnings` | Warnings | all |
+| `warnings` | Warnings | standard, medium, advanced |
+| `plain_warnings` | Warnings | simple |
 | `import_summary` | Import summary | medium, advanced |
 | `internal_imports` | Internal imports | advanced |
 | `external_packages` | External packages | advanced |
