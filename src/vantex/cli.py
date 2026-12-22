@@ -3,7 +3,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from vantex.languages.detector import LanguageDetector
+from vantex.languages.detector import LanguageDetection, LanguageDetector
 from vantex.repository.discovery import (
     RepositoryDiscovery,
     RepositoryDiscoveryError,
@@ -38,21 +38,10 @@ def build_report(snapshot: RepositorySnapshot) -> str:
         "## Languages",
         "",
     ]
+    lines.extend(_language_lines(language_report.languages))
 
-    if language_report.languages:
-        lines.extend(
-            [
-                "| Language | Files | Percentage |",
-                "|---|---:|---:|",
-            ]
-        )
-        lines.extend(
-            f"| {item.language} | {item.file_count} "
-            f"| {item.percentage}% |"
-            for item in language_report.languages
-        )
-    else:
-        lines.append("_No files detected._")
+    lines.extend(["", "## Data & docs", ""])
+    lines.extend(_language_lines(language_report.data_and_docs))
 
     lines.extend(["", "## Important files", ""])
     lines.extend(_bullet_paths(metadata.important_files))
@@ -71,6 +60,22 @@ def build_report(snapshot: RepositorySnapshot) -> str:
         lines.append("_None._")
 
     return "\n".join(lines) + "\n"
+
+
+def _language_lines(items: Sequence[LanguageDetection]) -> list[str]:
+    if not items:
+        return ["_None._"]
+
+    lines = [
+        "| Language | Files | Percentage |",
+        "|---|---:|---:|",
+    ]
+    lines.extend(
+        f"| {item.language} | {item.file_count} "
+        f"| {item.percentage}% |"
+        for item in items
+    )
+    return lines
 
 
 def _bullet_paths(files: Sequence[RepositoryFile]) -> list[str]:
