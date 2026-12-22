@@ -1,6 +1,7 @@
 import json
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
+from typing import TypedDict
 
 from vantex.imports import ImportAnalyzer, ImportReport
 from vantex.languages.detector import (
@@ -64,6 +65,101 @@ def _render_plain_summary(context: ReportContext) -> list[str]:
         f"- Folders: {context.metadata.directory_count}",
         f"- Things skipped: {len(context.snapshot.warnings)}",
     ]
+
+
+class _PlainProfileData(TypedDict):
+    main_language: str | None
+    main_language_percentage: float | None
+    test_files: int
+    documentation_files: int
+
+
+def _plain_profile_data(context: ReportContext) -> _PlainProfileData:
+    languages = context.language_report.languages
+    return {
+        "main_language": languages[0].language if languages else None,
+        "main_language_percentage": languages[0].percentage if languages else None,
+        "test_files": len(context.metadata.test_files),
+        "documentation_files": len(context.metadata.documentation_files),
+    }
+
+
+def _count_sentence(
+    count: int,
+    singular: str,
+    plural: str,
+    past_participle: str,
+) -> str:
+    if count == 0:
+        return f"- No {plural} were {past_participle}."
+    word = singular if count == 1 else plural
+    auxiliary = "was" if count == 1 else "were"
+    return f"- {count} {word} {auxiliary} {past_participle}."
+
+
+def _render_plain_profile(context: ReportContext) -> list[str]:
+    data = _plain_profile_data(context)
+    language = data["main_language"]
+    percentage = data["main_language_percentage"]
+    first = (
+        f"- Most detected code is {language} ({percentage}%)."
+        if language is not None
+        else "- No code files were detected."
+    )
+    return [
+        first,
+        _count_sentence(
+            data["test_files"],
+            "test file",
+            "test files",
+            "found",
+        ),
+        _count_sentence(
+            data["documentation_files"],
+            "documentation file",
+            "documentation files",
+            "found",
+        ),
+    ]
+
+
+def _plain_warnings_data(context: ReportContext) -> dict[str, int]:
+    ignored = sum(
+        1
+        for warning in context.snapshot.warnings
+        if warning.code.value.startswith("ignored")
+    )
+    other = len(context.snapshot.warnings) - ignored
+    counts: dict[str, int] = {}
+    if ignored:
+        counts["ignored_items_skipped"] = ignored
+    if other:
+        counts["other_items_skipped"] = other
+    return counts
+
+
+def _render_plain_warnings(context: ReportContext) -> list[str]:
+    counts = _plain_warnings_data(context)
+    lines: list[str] = []
+    if counts.get("ignored_items_skipped"):
+        lines.append(
+            _count_sentence(
+                counts["ignored_items_skipped"],
+                "ignored item",
+                "ignored items",
+                "skipped",
+            )
+        )
+    if counts.get("other_items_skipped"):
+        lines.append(
+            _count_sentence(
+                counts["other_items_skipped"],
+                "other item",
+                "other items",
+                "skipped",
+            )
+        )
+    return lines or ["_None._"]
 
 
 def _render_summary(context: ReportContext) -> list[str]:
@@ -209,6 +305,12 @@ SECTION_REGISTRY: tuple[SectionDefinition, ...] = (
         _render_plain_summary,
         _data_plain_summary,
     ),
+    SectionDefinition(
+        "plain_profile",
+        "What this looks like",
+        _render_plain_profile,
+        _plain_profile_data,
+    ),
     SectionDefinition("summary", "Summary", _render_summary, _data_summary),
     SectionDefinition(
         "languages",
@@ -246,6 +348,12 @@ SECTION_REGISTRY: tuple[SectionDefinition, ...] = (
         "warnings", "Warnings", _render_warnings, _data_warnings
     ),
     SectionDefinition(
+        "plain_warnings",
+        "Warnings",
+        _render_plain_warnings,
+        _plain_warnings_data,
+    ),
+    SectionDefinition(
         "import_summary",
         "Import summary",
         _render_import_summary,
@@ -267,9 +375,9 @@ SECTION_REGISTRY: tuple[SectionDefinition, ...] = (
 
 SIMPLE_SECTION_NAMES = frozenset({
     "plain_summary",
+    "plain_profile",
     "languages",
-    "data_and_docs",
-    "warnings",
+    "plain_warnings",
 })
 STANDARD_SECTION_NAMES = frozenset({
     "summary",
