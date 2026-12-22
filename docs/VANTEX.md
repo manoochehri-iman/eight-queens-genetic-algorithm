@@ -4,16 +4,18 @@ VANTEX is a repository-analysis toolkit inside this project. It reads a local di
 
 ## Current status
 
-Only the first two phases of the planned 26-phase roadmap are implemented:
+VANTEX currently implements repository discovery, structural metadata analysis, a curated language registry, registry-driven report sections for four audiences, and a standard-library-only Python import inventory. Static analysis, security analysis, sandboxing, remediation and advanced reporting are **not** implemented.
 
-| Phase | Status |
+| Capability | Status |
 |---|---|
-| 1 — Repository Discovery | Implemented |
-| 2 — Repository Metadata | Implemented |
-| 3 — Project Input Layer | Not started |
-| 4–26 | Planned, not implemented |
+| Repository discovery | Implemented |
+| Structural metadata | Implemented |
+| Language registry | Implemented |
+| Report sections and audience levels | Implemented |
+| Python import inventory | Implemented |
+| Static analysis, security, sandboxing, remediation, advanced reporting | Not implemented |
 
-There is now a thin CLI for phases 1 and 2: `vantex analyze <path>`. It only runs discovery, metadata and language detection; phases such as static analysis, security analysis, sandboxing, remediation and advanced reporting do **not** exist.
+`vantex analyze <path>` exposes these capabilities, with `--level simple`, `--level standard` (default) and `--level advanced`. The same data is available through the Python API as immutable dataclasses.
 
 ## Installation
 
