@@ -88,6 +88,45 @@ def test_support_custom_ignored_directories(tmp_path: Path) -> None:
     assert "Ignored directory skipped: generated" in snapshot.warnings
 
 
+def test_custom_ignores_extend_defaults(tmp_path: Path) -> None:
+    (tmp_path / ".venv").mkdir()
+    (tmp_path / ".venv" / "dependency.py").write_text("", encoding="utf-8")
+    (tmp_path / "generated").mkdir()
+    (tmp_path / "generated" / "output.py").write_text("", encoding="utf-8")
+    (tmp_path / ".coverage").write_text("data", encoding="utf-8")
+    (tmp_path / "secrets.env").write_text("x=1", encoding="utf-8")
+    (tmp_path / "main.py").write_text("", encoding="utf-8")
+
+    discovery = RepositoryDiscovery(
+        ignored_directories={"generated"},
+        ignored_files={"secrets.env"},
+    )
+    snapshot = discovery.discover(tmp_path)
+
+    assert [file.path for file in snapshot.files] == ["main.py"]
+    assert "Ignored directory skipped: .venv" in snapshot.warnings
+    assert "Ignored directory skipped: generated" in snapshot.warnings
+    assert "Ignored file skipped: .coverage" in snapshot.warnings
+    assert "Ignored file skipped: secrets.env" in snapshot.warnings
+
+
+def test_empty_custom_ignores_keep_defaults(tmp_path: Path) -> None:
+    (tmp_path / ".venv").mkdir()
+    (tmp_path / ".venv" / "dependency.py").write_text("", encoding="utf-8")
+    (tmp_path / ".coverage").write_text("data", encoding="utf-8")
+    (tmp_path / "main.py").write_text("", encoding="utf-8")
+
+    discovery = RepositoryDiscovery(
+        ignored_directories=set(),
+        ignored_files=set(),
+    )
+    snapshot = discovery.discover(tmp_path)
+
+    assert [file.path for file in snapshot.files] == ["main.py"]
+    assert "Ignored directory skipped: .venv" in snapshot.warnings
+    assert "Ignored file skipped: .coverage" in snapshot.warnings
+
+
 def test_reject_nonexistent_repository() -> None:
     discovery = RepositoryDiscovery()
 

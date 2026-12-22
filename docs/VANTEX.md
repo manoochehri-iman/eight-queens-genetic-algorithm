@@ -103,7 +103,7 @@ discovery = RepositoryDiscovery(
 snapshot = discovery.discover(Path("."))
 ```
 
-Custom sets **replace** the defaults. Files ending in `.pyc` and directories ending in `.egg-info` are always ignored.
+Custom sets **extend** the defaults; they never remove them. Passing an empty set still keeps the defaults. Files ending in `.pyc` and directories ending in `.egg-info` are always ignored.
 
 ## Data model
 
@@ -118,7 +118,7 @@ Important files are matched against the explicit `RepositoryMetadataAnalyzer.IMP
 ## Known limitations
 
 - Unreadable directories and files are skipped and recorded in `RepositorySnapshot.warnings`; they are not included in `files`. A snapshot can still be incomplete, but never silently.
-- Ignored directories (including `build` and `dist`), symlinks, `.pyc` files and custom-ignored files are excluded, but each skipped path is recorded in `warnings`; a symlinked directory is reported as `Symlinked directory skipped`. If generated output is your real source, it will not be discovered — check the warnings.
+- Ignored directories (including `build` and `dist`), symlinks, `.pyc` files and custom-ignored files are excluded, but each skipped path is recorded in `warnings`; a symlinked directory is reported as `Symlinked directory skipped`. Custom ignore patterns are merged with the defaults and cannot unignore a default name, so generated output or a dependency directory under a default name will not be discovered — check the warnings.
 - Language detection is a deterministic extension heuristic, not content analysis. "Languages" includes data and documentation formats such as JSON, YAML and Markdown, and ambiguous extensions such as `.h` → C, `.m` → Objective-C and `.pl` → Perl use a single fixed mapping. `Dockerfile`/`Containerfile` names are matched case-insensitively with an exact basename or a dot-separated suffix (for example `Dockerfile.prod`), so `DockerfileHelper.java` is detected as Java, not Dockerfile. Percentages are computed over detected files only and rounded per language, so they do not always sum to exactly 100%.
 - `RepositoryMetadataAnalyzer` requires a `RepositorySnapshot` and a non-negative integer `largest_files_limit`; invalid inputs raise `TypeError` or `ValueError`.
 
