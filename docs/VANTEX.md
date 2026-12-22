@@ -28,8 +28,10 @@ No external runtime dependencies are required.
 ## Command line
 
 ```bash
-vantex analyze .              # print a Markdown report to stdout
-vantex analyze . -o report.md # write it to a file
+vantex analyze .                  # standard report to stdout
+vantex analyze . --level simple   # short version for non-technical users
+vantex analyze . --level advanced # adds Python import analysis
+vantex analyze . -o report.md     # write it to a file
 ```
 
 The report is deterministic: files, directories, depth, size, important/test/documentation files, code and data/docs counts, and the sorted discovery warnings. Abridged real output from this repository on 2026-12-22:
@@ -39,13 +41,13 @@ The report is deterministic: files, directories, depth, size, important/test/doc
 
 ## Summary
 
-- Files: 52
+- Files: 54
 - Directories: 14
 - Maximum depth: 3
 - Important files: 4
 - Test files: 19
 - Documentation files: 2
-- Detected files: 49
+- Detected files: 51
 - Undetected files: 3
 - Warnings: 20
 
@@ -53,15 +55,15 @@ The report is deterministic: files, directories, depth, size, important/test/doc
 
 | Language | Files | Percentage |
 |---|---:|---:|
-| Python | 45 | 91.84% |
+| Python | 47 | 92.16% |
 
 ## Data & docs
 
 | Language | Files | Percentage |
 |---|---:|---:|
-| Markdown | 2 | 4.08% |
-| TOML | 1 | 2.04% |
-| YAML | 1 | 2.04% |
+| Markdown | 2 | 3.92% |
+| TOML | 1 | 1.96% |
+| YAML | 1 | 1.96% |
 ```
 
 The counts reflect that snapshot and change as the repository changes.
@@ -226,19 +228,35 @@ Every skipped or unreadable path produces a `DiscoveryWarning` with a stable `co
 
 Adding a new warning means one registry row plus the call site that emits it; no CLI, test or downstream consumer has to change. Severity is data in the registry, not a field on the warning, so changing or adding a classification later is also a one-row edit. A test keeps this table in sync with `WarningCode`.
 
+## Report levels
+
+One core, four audiences. Use `vantex analyze . --level <level>`:
+
+| Audience | Level | What they get |
+|---|---|---|
+| Non-technical people | `simple` | A short summary, languages and warnings; no file lists or structural jargon |
+| Junior | `standard` | The full default report, including file lists |
+| Medium | `standard` or API | The same data as immutable dataclasses, usable without parsing prose |
+| Senior | `advanced` or API | Everything above, plus Python import analysis and the section registry |
+
+`standard` is the default, so the existing report output is unchanged. The Python API (`ImportAnalyzer().analyze(snapshot)`) returns the same import data for tooling and tests.
+
 ## Report sections
 
-The CLI report is assembled from `SECTION_REGISTRY`. Each section has a stable `name`, a display `title`, and a renderer that receives a shared `ReportContext`. The default order is:
+The CLI report is assembled from `SECTION_REGISTRY`. Each section has a stable `name`, a display `title`, and a renderer that receives a shared `ReportContext`. The registered order is:
 
-| Name | Title |
-|---|---|
-| `summary` | Summary |
-| `languages` | Languages |
-| `data_and_docs` | Data & docs |
-| `important_files` | Important files |
-| `test_files` | Test files |
-| `documentation_files` | Documentation files |
-| `warnings` | Warnings |
+| Name | Title | Levels |
+|---|---|---|
+| `plain_summary` | At a glance | simple |
+| `summary` | Summary | standard, advanced |
+| `languages` | Languages | all |
+| `data_and_docs` | Data & docs | all |
+| `important_files` | Important files | standard, advanced |
+| `test_files` | Test files | standard, advanced |
+| `documentation_files` | Documentation files | standard, advanced |
+| `warnings` | Warnings | all |
+| `internal_imports` | Internal imports | advanced |
+| `external_packages` | External packages | advanced |
 
 Adding a section needs one `SectionDefinition` plus its renderer; no CLI or existing section changes. A test keeps this table in sync with the registry.
 
@@ -264,6 +282,7 @@ assert "## Custom" in report
 - `RepositorySnapshot` holds the root path, the sorted tuple of `RepositoryFile` entries (`path`, `extension`, `size_bytes`), the derived `file_count` and `extension_counts`, and a sorted tuple of `DiscoveryWarning` entries for skipped or unreadable paths.
 - `RepositoryMetadata` holds directory count, maximum depth, total size, largest files, important files, test files and documentation files.
 - `LanguageReport` holds total/detected file counts and the per-language counts with percentages.
+- `ImportReport` holds the Python files found, deduplicated `ImportEdge` entries (`source`, `target`, `internal`), sorted top-level external module names, and sorted files whose source could not be parsed.
 
 Discovery does not depend on Git, sorts its output, and returns immutable objects.
 
@@ -274,6 +293,7 @@ Important files are matched against the explicit `RepositoryMetadataAnalyzer.IMP
 - Unreadable directories and files are skipped and recorded in `RepositorySnapshot.warnings`; they are not included in `files`. A snapshot can still be incomplete, but never silently.
 - Ignored directories (including `build` and `dist`), symlinks, `.pyc` files and custom-ignored files are excluded, but each skipped path is recorded in `warnings`; a symlinked directory is reported with code `symlinked-directory` and the message `Symlinked directory skipped`. Custom ignore patterns are merged with the defaults and cannot unignore a default name, so generated output or a dependency directory under a default name will not be discovered — check the warnings.
 - Language detection is a deterministic registry lookup, not content analysis. `languages` contains only `code` entries; `data_and_docs` contains `data` and `docs` entries such as JSON, YAML, TOML and Markdown. Ambiguous extensions such as `.h` → C, `.m` → Objective-C, `.pl` → Perl and `.v` → V use a single fixed mapping recorded in the registry. `Dockerfile`/`Containerfile` names are matched case-insensitively with an exact basename or a dot-separated suffix (for example `Dockerfile.prod`), so `DockerfileHelper.java` is detected as Java, not Dockerfile. Percentages are computed over all detected files and rounded per entry, so they do not always sum to exactly 100%.
+- Python import analysis uses the standard-library `ast`, not runtime imports. An import is internal when its longest matching module prefix is a local Python file; a `src/` prefix is stripped, and `from . import x` resolves against the containing package. Files that cannot be parsed are listed in `ImportReport.unparsed_files` and do not abort the analysis. Detection is static and does not prove that a dependency is actually used.
 - `RepositoryMetadataAnalyzer` requires a `RepositorySnapshot` and a non-negative integer `largest_files_limit`; invalid inputs raise `TypeError` or `ValueError`.
 
 ## Running the tests
