@@ -32,7 +32,7 @@ vantex analyze .              # print a Markdown report to stdout
 vantex analyze . -o report.md # write it to a file
 ```
 
-The report is deterministic: files, directories, depth, size, important/test/documentation files, language counts and the sorted discovery warnings. Abridged real output from this repository on 2026-12-22:
+The report is deterministic: files, directories, depth, size, important/test/documentation files, code and data/docs counts, and the sorted discovery warnings. Abridged real output from this repository on 2026-12-22:
 
 ```text
 # VANTEX repository report
@@ -47,13 +47,18 @@ The report is deterministic: files, directories, depth, size, important/test/doc
 - Documentation files: 2
 - Detected files: 48
 - Undetected files: 3
-- Warnings: 17
+- Warnings: 20
 
 ## Languages
 
 | Language | Files | Percentage |
 |---|---:|---:|
 | Python | 44 | 91.67% |
+
+## Data & docs
+
+| Language | Files | Percentage |
+|---|---:|---:|
 | Markdown | 2 | 4.17% |
 | TOML | 1 | 2.08% |
 | YAML | 1 | 2.08% |
@@ -84,7 +89,11 @@ print("Documentation:", [file.path for file in metadata.documentation_files])
 print("Important files:", [file.path for file in metadata.important_files])
 
 report = LanguageDetector().detect(snapshot)
+print("Code languages:")
 for item in report.languages:
+    print(f"{item.language}: {item.file_count} ({item.percentage}%)")
+print("Data & docs:")
+for item in report.data_and_docs:
     print(f"{item.language}: {item.file_count} ({item.percentage}%)")
 print("Undetected files:", report.undetected_files)
 ```
@@ -105,6 +114,98 @@ snapshot = discovery.discover(Path("."))
 
 Custom sets **extend** the defaults; they never remove them. Passing an empty set still keeps the defaults. Files ending in `.pyc` and directories ending in `.egg-info` are always ignored.
 
+## Language registry
+
+All detection comes from one curated registry in
+`LanguageDetector.LANGUAGE_REGISTRY`. Each entry has a category (`code`,
+`data` or `docs`), zero or more extensions, zero or more special filenames,
+and a note when an extension is ambiguous. The registry covers low-level
+and systems languages through currently used languages; it is deliberately
+curated rather than inferred from file content.
+
+To add a language, add one `LanguageDefinition` row, add a detection test,
+and update this table. A test checks that the table and the registry stay
+in sync.
+
+| Language | Category | Extensions | Special names | Notes |
+|---|---|---|---|---|
+| `Assembly` | code | `.asm`, `.s`, `.nasm` |  | `.s` is shared with other assemblers. |
+| `C` | code | `.c`, `.h` |  | `.h` is mapped to C by default. |
+| `C++` | code | `.cpp`, `.cc`, `.cxx`, `.hpp`, `.hh`, `.hxx` |  |  |
+| `Objective-C` | code | `.m` |  | `.m` is mapped to Objective-C. |
+| `Objective-C++` | code | `.mm` |  |  |
+| `Rust` | code | `.rs` |  |  |
+| `Zig` | code | `.zig` |  |  |
+| `Odin` | code | `.odin` |  |  |
+| `Nim` | code | `.nim` |  |  |
+| `V` | code | `.v` |  | `.v` is mapped to V, not Verilog. |
+| `D` | code | `.d` |  |  |
+| `Carbon` | code | `.carbon` |  |  |
+| `Mojo` | code | `.mojo` |  |  |
+| `Go` | code | `.go` | `go.mod` |  |
+| `C#` | code | `.cs` |  |  |
+| `Java` | code | `.java` |  |  |
+| `Kotlin` | code | `.kt`, `.kts` |  |  |
+| `Scala` | code | `.scala` |  |  |
+| `Groovy` | code | `.groovy`, `.gradle` | `Jenkinsfile` |  |
+| `Clojure` | code | `.clj`, `.cljs`, `.cljc`, `.edn` |  |  |
+| `JavaScript` | code | `.js`, `.jsx`, `.mjs`, `.cjs` |  |  |
+| `TypeScript` | code | `.ts`, `.tsx`, `.cts`, `.mts`, `.d.ts` |  | `.d.ts` is checked before `.ts`. |
+| `Vue` | code | `.vue` |  |  |
+| `Svelte` | code | `.svelte` |  |  |
+| `Swift` | code | `.swift` |  |  |
+| `Dart` | code | `.dart` |  |  |
+| `PHP` | code | `.php` |  |  |
+| `Ruby` | code | `.rb` | `Gemfile`, `Rakefile`, `Vagrantfile` |  |
+| `Python` | code | `.py` |  |  |
+| `Perl` | code | `.pl` |  | `.pl` is mapped to Perl, not Prolog. |
+| `Lua` | code | `.lua` |  |  |
+| `R` | code | `.r` |  |  |
+| `Julia` | code | `.jl` |  |  |
+| `Elixir` | code | `.ex`, `.exs` |  |  |
+| `Erlang` | code | `.erl`, `.hrl` |  |  |
+| `Gleam` | code | `.gleam` |  |  |
+| `Haskell` | code | `.hs` |  |  |
+| `OCaml` | code | `.ml`, `.mli` |  |  |
+| `F#` | code | `.fs`, `.fsx`, `.fsi` |  | `.fs` is mapped to F#, not Forth. |
+| `Scheme` | code | `.scm`, `.ss` |  |  |
+| `Common Lisp` | code | `.lisp`, `.cl` |  |  |
+| `Fortran` | code | `.f`, `.f90`, `.f95` |  |  |
+| `Ada` | code | `.adb`, `.ads` |  |  |
+| `Pascal` | code | `.pas` |  |  |
+| `COBOL` | code | `.cob`, `.cbl` |  |  |
+| `Visual Basic` | code | `.vb` |  |  |
+| `Shell` | code | `.sh`, `.bash`, `.zsh`, `.fish` |  |  |
+| `PowerShell` | code | `.ps1`, `.psm1` |  |  |
+| `Batch` | code | `.bat`, `.cmd` |  |  |
+| `HTML` | code | `.html`, `.htm` |  |  |
+| `CSS` | code | `.css` |  |  |
+| `SCSS` | code | `.scss` |  |  |
+| `Sass` | code | `.sass` |  |  |
+| `Less` | code | `.less` |  |  |
+| `GraphQL` | code | `.graphql`, `.gql` |  |  |
+| `Protocol Buffers` | code | `.proto` |  |  |
+| `Terraform` | code | `.tf`, `.tfvars` |  |  |
+| `Nix` | code | `.nix` |  |  |
+| `HCL` | code | `.hcl` |  |  |
+| `Solidity` | code | `.sol` |  |  |
+| `Dockerfile` | code |  | `Dockerfile`, `Containerfile` |  |
+| `Makefile` | code |  | `Makefile`, `GNUmakefile` |  |
+| `CMake` | code |  | `CMakeLists.txt` |  |
+| `Procfile` | code |  | `Procfile` |  |
+| `JSON` | data | `.json` |  |  |
+| `YAML` | data | `.yaml`, `.yml` |  |  |
+| `TOML` | data | `.toml` |  |  |
+| `XML` | data | `.xml` |  |  |
+| `INI` | data | `.ini`, `.cfg` |  |  |
+| `CSV` | data | `.csv` |  |  |
+| `SQL` | data | `.sql` |  |  |
+| `Markdown` | docs | `.md` |  |  |
+| `reStructuredText` | docs | `.rst` |  |  |
+| `LaTeX` | docs | `.tex` |  |  |
+| `AsciiDoc` | docs | `.adoc`, `.asciidoc` |  |  |
+| `Org` | docs | `.org` |  |  |
+
 ## Data model
 
 - `RepositorySnapshot` holds the root path, the sorted tuple of `RepositoryFile` entries (`path`, `extension`, `size_bytes`), the derived `file_count` and `extension_counts`, and a sorted tuple of `warnings` for skipped or unreadable paths.
@@ -119,7 +220,7 @@ Important files are matched against the explicit `RepositoryMetadataAnalyzer.IMP
 
 - Unreadable directories and files are skipped and recorded in `RepositorySnapshot.warnings`; they are not included in `files`. A snapshot can still be incomplete, but never silently.
 - Ignored directories (including `build` and `dist`), symlinks, `.pyc` files and custom-ignored files are excluded, but each skipped path is recorded in `warnings`; a symlinked directory is reported as `Symlinked directory skipped`. Custom ignore patterns are merged with the defaults and cannot unignore a default name, so generated output or a dependency directory under a default name will not be discovered — check the warnings.
-- Language detection is a deterministic extension heuristic, not content analysis. "Languages" includes data and documentation formats such as JSON, YAML and Markdown, and ambiguous extensions such as `.h` → C, `.m` → Objective-C and `.pl` → Perl use a single fixed mapping. `Dockerfile`/`Containerfile` names are matched case-insensitively with an exact basename or a dot-separated suffix (for example `Dockerfile.prod`), so `DockerfileHelper.java` is detected as Java, not Dockerfile. Percentages are computed over detected files only and rounded per language, so they do not always sum to exactly 100%.
+- Language detection is a deterministic registry lookup, not content analysis. `languages` contains only `code` entries; `data_and_docs` contains `data` and `docs` entries such as JSON, YAML, TOML and Markdown. Ambiguous extensions such as `.h` → C, `.m` → Objective-C, `.pl` → Perl and `.v` → V use a single fixed mapping recorded in the registry. `Dockerfile`/`Containerfile` names are matched case-insensitively with an exact basename or a dot-separated suffix (for example `Dockerfile.prod`), so `DockerfileHelper.java` is detected as Java, not Dockerfile. Percentages are computed over all detected files and rounded per entry, so they do not always sum to exactly 100%.
 - `RepositoryMetadataAnalyzer` requires a `RepositorySnapshot` and a non-negative integer `largest_files_limit`; invalid inputs raise `TypeError` or `ValueError`.
 
 ## Running the tests

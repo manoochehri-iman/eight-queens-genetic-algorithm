@@ -25,7 +25,10 @@ def test_build_report_contains_documented_sections(tmp_path: Path) -> None:
 
     assert report.startswith("# VANTEX repository report")
     assert "- Files: 4" in report
+    assert "## Languages" in report
     assert "| Python | 2 | 50.0% |" in report
+    assert "## Data & docs" in report
+    assert "| Markdown | 1 | 25.0% |" in report
     assert "- `Dockerfile`" in report
     assert "- `tests/test_main.py`" in report
     assert "- `README.md`" in report
@@ -45,8 +48,9 @@ def test_build_report_for_empty_repository(tmp_path: Path) -> None:
     report = build_report(snapshot)
 
     assert "- Files: 0" in report
-    assert "_No files detected._" in report
-    assert report.count("_None._") == 4
+    assert "## Data & docs" in report
+    assert "_No files detected._" not in report
+    assert report.count("_None._") == 6
 
 
 def test_main_prints_report(tmp_path: Path, capsys: pytest.CaptureFixture) -> None:

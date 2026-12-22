@@ -1,6 +1,11 @@
 from pathlib import Path
 
-from vantex.languages.detector import LanguageDetector
+import pytest
+
+from vantex.languages.detector import (
+    LanguageCategory,
+    LanguageDetector,
+)
 from vantex.repository.discovery import RepositoryDiscovery
 
 
@@ -181,3 +186,86 @@ def test_similar_names_are_not_detected_as_dockerfiles(
         "Go": 1,
         "Java": 1,
     }
+
+
+def test_code_and_data_docs_are_separate(tmp_path: Path) -> None:
+    snapshot = create_snapshot(
+        tmp_path,
+        ["main.py", "data.json", "config.yaml", "README.md"],
+    )
+
+    report = LanguageDetector().detect(snapshot)
+
+    assert [(item.language, item.file_count)
+            for item in report.languages] == [("Python", 1)]
+    assert [(item.language, item.file_count)
+            for item in report.data_and_docs] == [
+        ("JSON", 1),
+        ("Markdown", 1),
+        ("YAML", 1),
+    ]
+    assert all(
+        item.category is LanguageCategory.CODE
+        for item in report.languages
+    )
+    assert all(
+        item.category is not LanguageCategory.CODE
+        for item in report.data_and_docs
+    )
+    assert report.languages[0].percentage == 25.0
+    assert all(item.percentage == 25.0 for item in report.data_and_docs)
+
+
+@pytest.mark.parametrize(
+    ("filename", "expected"),
+    [
+        ("core.s", "Assembly"),
+        ("main.zig", "Zig"),
+        ("app.carbon", "Carbon"),
+        ("module.mojo", "Mojo"),
+        ("main.odin", "Odin"),
+        ("app.gleam", "Gleam"),
+        ("main.v", "V"),
+        ("types.d.ts", "TypeScript"),
+    ],
+)
+def test_registry_covers_low_level_and_new_languages(
+    tmp_path: Path,
+    filename: str,
+    expected: str,
+) -> None:
+    snapshot = create_snapshot(tmp_path, [filename])
+
+    report = LanguageDetector().detect(snapshot)
+
+    names = {
+        item.language
+        for item in report.languages + report.data_and_docs
+    }
+    assert names == {expected}
+    assert report.detected_files == 1
+
+
+def test_registry_is_internally_consistent() -> None:
+    seen_extensions: dict[str, str] = {}
+    seen_special_names: dict[str, str] = {}
+
+    for definition in LanguageDetector.LANGUAGE_REGISTRY:
+        assert definition.name
+        assert definition.category in LanguageCategory
+
+        for extension in definition.extensions:
+            assert extension.startswith(".")
+            assert extension == extension.lower()
+            assert extension not in seen_extensions
+            seen_extensions[extension] = definition.name
+
+        for name in definition.special_names:
+            lowercase = name.lower()
+            assert lowercase not in seen_special_names
+            seen_special_names[lowercase] = definition.name
+
+    assert seen_extensions[".py"] == "Python"
+    assert seen_extensions[".d.ts"] == "TypeScript"
+    assert seen_special_names["dockerfile"] == "Dockerfile"
+

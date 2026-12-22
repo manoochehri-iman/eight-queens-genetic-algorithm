@@ -5,6 +5,8 @@ from pathlib import Path
 
 import pytest
 
+from vantex.languages.detector import LanguageDetector
+
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 DOCUMENTS = ("README.md", "docs/VANTEX.md")
 PYTHON_BLOCK = re.compile(r"```python\n(.*?)```", re.DOTALL)
@@ -36,6 +38,23 @@ def test_python_examples_run(document: str, index: int) -> None:
     )
 
     assert result.returncode == 0, result.stderr
+
+
+def test_language_registry_table_is_in_sync() -> None:
+    text = (REPOSITORY_ROOT / "docs/VANTEX.md").read_text(
+        encoding="utf-8"
+    )
+    pattern = re.compile(
+        r"^\| `([^`]+)` \| (?:code|data|docs) \|",
+        re.MULTILINE,
+    )
+    documented = set(pattern.findall(text))
+    registered = {
+        definition.name
+        for definition in LanguageDetector.LANGUAGE_REGISTRY
+    }
+
+    assert documented == registered
 
 
 def test_queens_ga_help_matches_documented_options() -> None:
