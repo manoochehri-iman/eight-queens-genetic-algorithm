@@ -85,7 +85,25 @@ def test_simple_level_hides_file_lists(
     assert "## At a glance" in out
     assert "## Summary" not in out
     assert "## Test files" not in out
+    assert "## Import summary" not in out
     assert "## Internal imports" not in out
+
+
+def test_medium_level_shows_import_summary_only(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture,
+) -> None:
+    create_repository(tmp_path)
+
+    exit_code = main(["analyze", str(tmp_path), "--level", "medium"])
+
+    out = capsys.readouterr().out
+    assert exit_code == 0
+    assert "## Summary" in out
+    assert "## Import summary" in out
+    assert "- Python files: 2" in out
+    assert "## Internal imports" not in out
+    assert "## External packages" not in out
 
 
 def test_advanced_level_shows_import_sections(
@@ -98,6 +116,7 @@ def test_advanced_level_shows_import_sections(
 
     out = capsys.readouterr().out
     assert exit_code == 0
+    assert "## Import summary" in out
     assert "## Internal imports" in out
     assert "## External packages" in out
 

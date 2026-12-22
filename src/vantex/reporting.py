@@ -121,6 +121,16 @@ def _render_external_packages(context: ReportContext) -> list[str]:
     ] or ["_None._"]
 
 
+def _render_import_summary(context: ReportContext) -> list[str]:
+    report = context.import_report
+    return [
+        f"- Python files: {len(report.python_files)}",
+        f"- Internal imports: {len(report.internal_imports)}",
+        f"- External packages: {len(report.external_modules)}",
+        f"- Unparsed files: {len(report.unparsed_files)}",
+    ]
+
+
 SECTION_REGISTRY: tuple[SectionDefinition, ...] = (
     SectionDefinition("plain_summary", "At a glance", _render_plain_summary),
     SectionDefinition("summary", "Summary", _render_summary),
@@ -136,6 +146,9 @@ SECTION_REGISTRY: tuple[SectionDefinition, ...] = (
         _render_documentation_files,
     ),
     SectionDefinition("warnings", "Warnings", _render_warnings),
+    SectionDefinition(
+        "import_summary", "Import summary", _render_import_summary
+    ),
     SectionDefinition(
         "internal_imports", "Internal imports", _render_internal_imports
     ),
@@ -159,6 +172,16 @@ STANDARD_SECTION_NAMES = frozenset({
     "documentation_files",
     "warnings",
 })
+MEDIUM_SECTION_NAMES = frozenset({
+    "summary",
+    "languages",
+    "data_and_docs",
+    "important_files",
+    "test_files",
+    "documentation_files",
+    "warnings",
+    "import_summary",
+})
 
 
 def sections_for(level: str) -> tuple[SectionDefinition, ...]:
@@ -168,6 +191,8 @@ def sections_for(level: str) -> tuple[SectionDefinition, ...]:
         names = SIMPLE_SECTION_NAMES
     elif level == "standard":
         names = STANDARD_SECTION_NAMES
+    elif level == "medium":
+        names = MEDIUM_SECTION_NAMES
     elif level == "advanced":
         return SECTION_REGISTRY
     else:
@@ -179,7 +204,7 @@ def sections_for(level: str) -> tuple[SectionDefinition, ...]:
 
 
 STANDARD_SECTIONS = sections_for("standard")
-REPORT_LEVELS = ("simple", "standard", "advanced")
+REPORT_LEVELS = ("simple", "standard", "medium", "advanced")
 
 
 def build_report(
