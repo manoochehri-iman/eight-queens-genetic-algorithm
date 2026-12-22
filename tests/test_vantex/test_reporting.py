@@ -14,7 +14,12 @@ from vantex.reporting import (
     build_report,
     sections_for,
 )
-from vantex.repository.discovery import RepositoryDiscovery
+from vantex.repository.discovery import (
+    DiscoveryWarning,
+    RepositoryDiscovery,
+    RepositorySnapshot,
+    WarningCode,
+)
 
 
 def test_registry_has_unique_stable_names() -> None:
@@ -43,9 +48,9 @@ def test_report_levels_select_the_right_sections() -> None:
     assert REPORT_LEVELS == ("simple", "standard", "medium", "advanced")
     assert [section.name for section in sections_for("simple")] == [
         "plain_summary",
+        "plain_profile",
         "languages",
-        "data_and_docs",
-        "warnings",
+        "plain_warnings",
     ]
     assert sections_for("standard") == STANDARD_SECTIONS
     assert [section.name for section in sections_for("medium")] == [
@@ -122,12 +127,68 @@ def test_json_report_respects_simple_level_and_custom_section(
 
     assert list(payload) == [
         "plain_summary",
+        "plain_profile",
         "languages",
-        "data_and_docs",
-        "warnings",
+        "plain_warnings",
         "custom",
     ]
+    assert payload["plain_profile"] == {
+        "main_language": "Python",
+        "main_language_percentage": 100.0,
+        "test_files": 0,
+        "documentation_files": 0,
+    }
+    assert payload["plain_warnings"] == {}
     assert payload["custom"] == {"lines": ["- custom: 1"]}
+
+
+def test_plain_sections_summarize_warnings_without_raw_paths(
+    tmp_path: Path,
+) -> None:
+    warnings = (
+        DiscoveryWarning(WarningCode.IGNORED_DIRECTORY, ".git"),
+        DiscoveryWarning(WarningCode.IGNORED_FILE, ".coverage"),
+        DiscoveryWarning(WarningCode.UNREADABLE_FILE, "locked.txt"),
+    )
+    snapshot = RepositorySnapshot(tmp_path, (), warnings)
+
+    report = build_report(snapshot, sections_for("simple"))
+    payload = json.loads(
+        build_json_report(snapshot, sections_for("simple"))
+    )
+
+    assert "- 2 ignored items were skipped." in report
+    assert "- 1 other item was skipped." in report
+    assert ".git" not in report
+    assert "locked.txt" not in report
+    assert payload["plain_warnings"] == {
+        "ignored_items_skipped": 2,
+        "other_items_skipped": 1,
+    }
+    assert payload["plain_profile"] == {
+        "main_language": None,
+        "main_language_percentage": None,
+        "test_files": 0,
+        "documentation_files": 0,
+    }
+    assert "- No code files were detected." in report
+    assert "- No test files were found." in report
+    assert "- No documentation files were found." in report
+
+
+def test_plain_profile_uses_singular_for_one_file(tmp_path: Path) -> None:
+    (tmp_path / "main.py").write_text("", encoding="utf-8")
+    (tmp_path / "README.md").write_text("# Example\n", encoding="utf-8")
+    (tmp_path / "tests").mkdir()
+    (tmp_path / "tests" / "test_main.py").write_text("", encoding="utf-8")
+    snapshot = RepositoryDiscovery().discover(tmp_path)
+
+    report = build_report(snapshot, sections_for("simple"))
+
+    assert "- Most detected code is Python (66.67%)." in report
+    assert "- 1 test file was found." in report
+    assert "- 1 documentation file was found." in report
+    assert "_None._" in report
 
 
 def test_report_formats_are_stable() -> None:

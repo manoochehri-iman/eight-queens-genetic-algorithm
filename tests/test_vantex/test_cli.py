@@ -73,7 +73,7 @@ def test_main_prints_report(tmp_path: Path, capsys: pytest.CaptureFixture) -> No
     assert "# VANTEX repository report" in capsys.readouterr().out
 
 
-def test_simple_level_hides_file_lists(
+def test_simple_level_hides_file_lists_and_raw_warnings(
     tmp_path: Path,
     capsys: pytest.CaptureFixture,
 ) -> None:
@@ -84,7 +84,11 @@ def test_simple_level_hides_file_lists(
     out = capsys.readouterr().out
     assert exit_code == 0
     assert "## At a glance" in out
+    assert "## What this looks like" in out
+    assert "- 1 test file was found." in out
+    assert "- 1 documentation file was found." in out
     assert "## Summary" not in out
+    assert "## Data & docs" not in out
     assert "## Test files" not in out
     assert "## Import summary" not in out
     assert "## Internal imports" not in out
