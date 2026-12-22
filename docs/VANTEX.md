@@ -39,13 +39,13 @@ The report is deterministic: files, directories, depth, size, important/test/doc
 
 ## Summary
 
-- Files: 51
+- Files: 50
 - Directories: 14
 - Maximum depth: 3
 - Important files: 4
 - Test files: 19
 - Documentation files: 2
-- Detected files: 48
+- Detected files: 47
 - Undetected files: 3
 - Warnings: 20
 
@@ -53,15 +53,15 @@ The report is deterministic: files, directories, depth, size, important/test/doc
 
 | Language | Files | Percentage |
 |---|---:|---:|
-| Python | 44 | 91.67% |
+| Python | 43 | 91.49% |
 
 ## Data & docs
 
 | Language | Files | Percentage |
 |---|---:|---:|
-| Markdown | 2 | 4.17% |
-| TOML | 1 | 2.08% |
-| YAML | 1 | 2.08% |
+| Markdown | 2 | 4.26% |
+| TOML | 1 | 2.13% |
+| YAML | 1 | 2.13% |
 ```
 
 The counts reflect that snapshot and change as the repository changes.
