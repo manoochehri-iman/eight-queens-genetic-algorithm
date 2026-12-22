@@ -78,7 +78,7 @@ def test_warning_registry_table_is_in_sync() -> None:
         encoding="utf-8"
     )
     section = text.split("## Warning registry", 1)[1].split(
-        "## Report sections", 1
+        "## Report levels", 1
     )[0]
     documented = set(
         re.findall(r"^\| `([a-z-]+)` \|", section, re.MULTILINE)

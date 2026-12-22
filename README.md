@@ -6,7 +6,7 @@ This repository develops three independent Python packages together. Installing 
 |---|---|---|---|
 | `queens_ga` | Stable | N-Queens solver using a genetic algorithm, with benchmarking and CSV export | `python -m queens_ga` or `queens-ga` |
 | `project_updates` | Experimental | Summarises Git history into activity reports | Python API: `ProjectUpdatePipeline` |
-| `vantex` | Alpha | Repository discovery, structural metadata and language heuristics (roadmap phases 1–2) | `vantex analyze <path>` or Python API |
+| `vantex` | Alpha | Repository discovery, structural metadata, language registry and report levels for different audiences | `vantex analyze <path>` or Python API |
 
 These statuses describe what is implemented today, not future roadmap items. VANTEX's `analyze` command only covers phases 1 and 2; its limitations are listed in [docs/VANTEX.md](docs/VANTEX.md).
 
@@ -82,10 +82,12 @@ Current limitations: merge commits are excluded by default, renames are not dete
 
 ## VANTEX
 
-VANTEX reads a local directory and summarises its files, structural metadata, documentation, test files and detected languages. Only phases 1 and 2 of the roadmap are implemented.
+VANTEX reads a local directory and summarises its files, structural metadata, documentation, test files and detected languages. Reports have three detail levels: `simple` for non-technical users, `standard` (the default) for junior and medium users, and `advanced` for senior users, which adds Python import analysis. The Python API exposes the same data as dataclasses.
 
 ```bash
 vantex analyze .
+vantex analyze . --level simple
+vantex analyze . --level advanced
 vantex analyze . --output report.md
 ```
 

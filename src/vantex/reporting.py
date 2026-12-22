@@ -1,6 +1,7 @@
 from collections.abc import Callable, Sequence
 from dataclasses import dataclass
 
+from vantex.imports import ImportAnalyzer, ImportReport
 from vantex.languages.detector import (
     LanguageDetection,
     LanguageDetector,
@@ -23,6 +24,7 @@ class ReportContext:
     snapshot: RepositorySnapshot
     metadata: RepositoryMetadata
     language_report: LanguageReport
+    import_report: ImportReport
 
 
 @dataclass(frozen=True, slots=True)
@@ -52,6 +54,14 @@ def _language_lines(items: Sequence[LanguageDetection]) -> list[str]:
 
 def _bullet_paths(files: Sequence[RepositoryFile]) -> list[str]:
     return [f"- `{file.path}`" for file in files] or ["_None._"]
+
+
+def _render_plain_summary(context: ReportContext) -> list[str]:
+    return [
+        f"- Files: {context.snapshot.file_count}",
+        f"- Folders: {context.metadata.directory_count}",
+        f"- Things skipped: {len(context.snapshot.warnings)}",
+    ]
 
 
 def _render_summary(context: ReportContext) -> list[str]:
@@ -98,7 +108,21 @@ def _render_warnings(context: ReportContext) -> list[str]:
     ]
 
 
+def _render_internal_imports(context: ReportContext) -> list[str]:
+    return [
+        f"- `{edge.source}` -> `{edge.target}`"
+        for edge in context.import_report.internal_imports
+    ] or ["_None._"]
+
+
+def _render_external_packages(context: ReportContext) -> list[str]:
+    return [
+        f"- `{name}`" for name in context.import_report.external_modules
+    ] or ["_None._"]
+
+
 SECTION_REGISTRY: tuple[SectionDefinition, ...] = (
+    SectionDefinition("plain_summary", "At a glance", _render_plain_summary),
     SectionDefinition("summary", "Summary", _render_summary),
     SectionDefinition("languages", "Languages", _render_languages),
     SectionDefinition("data_and_docs", "Data & docs", _render_data_and_docs),
@@ -112,12 +136,55 @@ SECTION_REGISTRY: tuple[SectionDefinition, ...] = (
         _render_documentation_files,
     ),
     SectionDefinition("warnings", "Warnings", _render_warnings),
+    SectionDefinition(
+        "internal_imports", "Internal imports", _render_internal_imports
+    ),
+    SectionDefinition(
+        "external_packages", "External packages", _render_external_packages
+    ),
 )
+
+SIMPLE_SECTION_NAMES = frozenset({
+    "plain_summary",
+    "languages",
+    "data_and_docs",
+    "warnings",
+})
+STANDARD_SECTION_NAMES = frozenset({
+    "summary",
+    "languages",
+    "data_and_docs",
+    "important_files",
+    "test_files",
+    "documentation_files",
+    "warnings",
+})
+
+
+def sections_for(level: str) -> tuple[SectionDefinition, ...]:
+    """Select the section set for a report level."""
+
+    if level == "simple":
+        names = SIMPLE_SECTION_NAMES
+    elif level == "standard":
+        names = STANDARD_SECTION_NAMES
+    elif level == "advanced":
+        return SECTION_REGISTRY
+    else:
+        raise ValueError(f"Unknown report level: {level}")
+
+    return tuple(
+        section for section in SECTION_REGISTRY if section.name in names
+    )
+
+
+STANDARD_SECTIONS = sections_for("standard")
+REPORT_LEVELS = ("simple", "standard", "advanced")
 
 
 def build_report(
     snapshot: RepositorySnapshot,
-    sections: Sequence[SectionDefinition] = SECTION_REGISTRY,
+    sections: Sequence[SectionDefinition] = STANDARD_SECTIONS,
 ) -> str:
     """Render a deterministic Markdown report from registered sections."""
 
@@ -125,6 +192,7 @@ def build_report(
         snapshot=snapshot,
         metadata=RepositoryMetadataAnalyzer().analyze(snapshot),
         language_report=LanguageDetector().detect(snapshot),
+        import_report=ImportAnalyzer().analyze(snapshot),
     )
 
     lines = ["# VANTEX repository report", ""]
