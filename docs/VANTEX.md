@@ -32,7 +32,8 @@ No external runtime dependencies are required.
 ```bash
 vantex analyze .                  # standard report to stdout
 vantex analyze . --level simple   # short version for non-technical users
-vantex analyze . --level advanced # adds Python import analysis
+vantex analyze . --level medium   # standard + import summary
+vantex analyze . --level advanced # full import edges and packages
 vantex analyze . -o report.md     # write it to a file
 ```
 
@@ -238,8 +239,8 @@ One core, four audiences. Use `vantex analyze . --level <level>`:
 |---|---|---|
 | Non-technical people | `simple` | A short summary, languages and warnings; no file lists or structural jargon |
 | Junior | `standard` | The full default report, including file lists |
-| Medium | `standard` or API | The same data as immutable dataclasses, usable without parsing prose |
-| Senior | `advanced` or API | Everything above, plus Python import analysis and the section registry |
+| Medium | `medium` or API | The standard report plus a Python import summary (counts and top-level external packages, no full edge list) |
+| Senior | `advanced` or API | Everything above, plus the full internal import edges and external package list |
 
 `standard` is the default, so the existing report output is unchanged. The Python API (`ImportAnalyzer().analyze(snapshot)`) returns the same import data for tooling and tests.
 
@@ -250,13 +251,14 @@ The CLI report is assembled from `SECTION_REGISTRY`. Each section has a stable `
 | Name | Title | Levels |
 |---|---|---|
 | `plain_summary` | At a glance | simple |
-| `summary` | Summary | standard, advanced |
+| `summary` | Summary | standard, medium, advanced |
 | `languages` | Languages | all |
 | `data_and_docs` | Data & docs | all |
-| `important_files` | Important files | standard, advanced |
-| `test_files` | Test files | standard, advanced |
-| `documentation_files` | Documentation files | standard, advanced |
+| `important_files` | Important files | standard, medium, advanced |
+| `test_files` | Test files | standard, medium, advanced |
+| `documentation_files` | Documentation files | standard, medium, advanced |
 | `warnings` | Warnings | all |
+| `import_summary` | Import summary | medium, advanced |
 | `internal_imports` | Internal imports | advanced |
 | `external_packages` | External packages | advanced |
 

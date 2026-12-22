@@ -37,7 +37,7 @@ def test_custom_section_can_be_appended(tmp_path: Path) -> None:
 
 
 def test_report_levels_select_the_right_sections() -> None:
-    assert REPORT_LEVELS == ("simple", "standard", "advanced")
+    assert REPORT_LEVELS == ("simple", "standard", "medium", "advanced")
     assert [section.name for section in sections_for("simple")] == [
         "plain_summary",
         "languages",
@@ -45,6 +45,16 @@ def test_report_levels_select_the_right_sections() -> None:
         "warnings",
     ]
     assert sections_for("standard") == STANDARD_SECTIONS
+    assert [section.name for section in sections_for("medium")] == [
+        "summary",
+        "languages",
+        "data_and_docs",
+        "important_files",
+        "test_files",
+        "documentation_files",
+        "warnings",
+        "import_summary",
+    ]
     assert sections_for("advanced") == SECTION_REGISTRY
 
 
