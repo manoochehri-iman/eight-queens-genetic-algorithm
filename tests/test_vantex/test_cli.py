@@ -72,6 +72,36 @@ def test_main_prints_report(tmp_path: Path, capsys: pytest.CaptureFixture) -> No
     assert "# VANTEX repository report" in capsys.readouterr().out
 
 
+def test_simple_level_hides_file_lists(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture,
+) -> None:
+    create_repository(tmp_path)
+
+    exit_code = main(["analyze", str(tmp_path), "--level", "simple"])
+
+    out = capsys.readouterr().out
+    assert exit_code == 0
+    assert "## At a glance" in out
+    assert "## Summary" not in out
+    assert "## Test files" not in out
+    assert "## Internal imports" not in out
+
+
+def test_advanced_level_shows_import_sections(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture,
+) -> None:
+    create_repository(tmp_path)
+
+    exit_code = main(["analyze", str(tmp_path), "--level", "advanced"])
+
+    out = capsys.readouterr().out
+    assert exit_code == 0
+    assert "## Internal imports" in out
+    assert "## External packages" in out
+
+
 def test_main_writes_report_to_output(tmp_path: Path) -> None:
     create_repository(tmp_path)
     output = tmp_path / "report.md"

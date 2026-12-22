@@ -3,7 +3,7 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from vantex.reporting import build_report
+from vantex.reporting import REPORT_LEVELS, build_report, sections_for
 from vantex.repository.discovery import (
     RepositoryDiscovery,
     RepositoryDiscoveryError,
@@ -34,6 +34,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Repository path (default: .)",
     )
     analyze.add_argument(
+        "--level",
+        choices=REPORT_LEVELS,
+        default="standard",
+        help="Report detail level (default: standard)",
+    )
+    analyze.add_argument(
         "-o",
         "--output",
         type=Path,
@@ -48,7 +54,7 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"vantex: {exc}", file=sys.stderr)
         return 2
 
-    report = build_report(snapshot)
+    report = build_report(snapshot, sections_for(args.level))
 
     if args.output is None:
         print(report, end="")
