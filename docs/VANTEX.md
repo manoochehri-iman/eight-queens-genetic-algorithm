@@ -35,8 +35,11 @@ python -m vantex analyze .        # equivalent module invocation
 vantex analyze . --level simple   # short version for non-technical users
 vantex analyze . --level medium   # standard + import summary
 vantex analyze . --level advanced # full import edges and packages
+vantex analyze . --format json    # machine-readable output (any level)
 vantex analyze . -o report.md     # write it to a file
 ```
+
+`--format json` emits one JSON object keyed by the selected section names, with the same contents and level filtering as the Markdown report. Warnings include `code`, `path`, `severity` and `message`. The Python equivalent is `build_json_report(snapshot, sections_for("medium"))` from `vantex.reporting`.
 
 The report is deterministic: files, directories, depth, size, important/test/documentation files, code and data/docs counts, and the sorted discovery warnings. Abridged real output from this repository on 2026-12-22:
 
