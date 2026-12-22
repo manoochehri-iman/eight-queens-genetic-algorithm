@@ -6,6 +6,7 @@ from pathlib import Path
 import pytest
 
 from vantex.languages.detector import LanguageDetector
+from vantex.repository.discovery import WarningCode
 
 REPOSITORY_ROOT = Path(__file__).resolve().parents[1]
 DOCUMENTS = ("README.md", "docs/VANTEX.md")
@@ -55,6 +56,20 @@ def test_language_registry_table_is_in_sync() -> None:
     }
 
     assert documented == registered
+
+
+def test_warning_registry_table_is_in_sync() -> None:
+    text = (REPOSITORY_ROOT / "docs/VANTEX.md").read_text(
+        encoding="utf-8"
+    )
+    section = text.split("## Warning registry", 1)[1].split(
+        "## Data model", 1
+    )[0]
+    documented = set(
+        re.findall(r"^\| `([a-z-]+)` \|", section, re.MULTILINE)
+    )
+
+    assert documented == {code.value for code in WarningCode}
 
 
 def test_queens_ga_help_matches_documented_options() -> None:

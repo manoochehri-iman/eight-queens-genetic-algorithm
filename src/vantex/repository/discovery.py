@@ -1,10 +1,86 @@
 import os
 from dataclasses import dataclass
+from enum import Enum
 from pathlib import Path
 
 
 class RepositoryDiscoveryError(Exception):
     """Raised when repository discovery cannot be completed."""
+
+
+class WarningCode(str, Enum):
+    """Stable, machine-readable identity of a discovery warning."""
+
+    UNREADABLE_DIRECTORY = "unreadable-directory"
+    SYMLINKED_DIRECTORY = "symlinked-directory"
+    IGNORED_DIRECTORY = "ignored-directory"
+    IGNORED_FILE = "ignored-file"
+    NON_REGULAR_FILE = "non-regular-file"
+    UNREADABLE_FILE = "unreadable-file"
+
+
+class WarningSeverity(str, Enum):
+    """Data-only classification; derived from the registry, never stored."""
+
+    NOTICE = "notice"
+    WARNING = "warning"
+
+
+@dataclass(frozen=True, slots=True)
+class WarningDefinition:
+    """One row in the warning registry: identity, prose and classification."""
+
+    template: str
+    severity: WarningSeverity = WarningSeverity.WARNING
+
+
+WARNING_REGISTRY: dict[WarningCode, WarningDefinition] = {
+    WarningCode.UNREADABLE_DIRECTORY: WarningDefinition(
+        "Unreadable directory skipped: {path}",
+    ),
+    WarningCode.SYMLINKED_DIRECTORY: WarningDefinition(
+        "Symlinked directory skipped: {path}",
+    ),
+    WarningCode.IGNORED_DIRECTORY: WarningDefinition(
+        "Ignored directory skipped: {path}",
+    ),
+    WarningCode.IGNORED_FILE: WarningDefinition(
+        "Ignored file skipped: {path}",
+    ),
+    WarningCode.NON_REGULAR_FILE: WarningDefinition(
+        "Non-regular file skipped: {path}",
+    ),
+    WarningCode.UNREADABLE_FILE: WarningDefinition(
+        "Unreadable file skipped: {path} ({detail})",
+    ),
+}
+
+
+@dataclass(frozen=True, slots=True)
+class DiscoveryWarning:
+    """A skipped path with a stable code and registry-derived message."""
+
+    code: WarningCode
+    path: str
+    detail: str = ""
+
+    @property
+    def definition(self) -> WarningDefinition:
+        return WARNING_REGISTRY[self.code]
+
+    @property
+    def message(self) -> str:
+        return self.definition.template.format(
+            path=self.path,
+            detail=self.detail,
+        )
+
+    @property
+    def severity(self) -> WarningSeverity:
+        return self.definition.severity
+
+    def __str__(self) -> str:
+        return self.message
 
 
 @dataclass(frozen=True, slots=True)
@@ -18,7 +94,7 @@ class RepositoryFile:
 class RepositorySnapshot:
     root: Path
     files: tuple[RepositoryFile, ...]
-    warnings: tuple[str, ...] = ()
+    warnings: tuple[DiscoveryWarning, ...] = ()
 
     @property
     def file_count(self) -> int:
@@ -91,7 +167,7 @@ class RepositoryDiscovery:
             )
 
         discovered_files: list[RepositoryFile] = []
-        warnings: list[str] = []
+        warnings: list[DiscoveryWarning] = []
 
         def relative(path: str | Path) -> str:
             candidate = Path(path)
@@ -107,7 +183,10 @@ class RepositoryDiscovery:
                 else "<unknown>"
             )
             warnings.append(
-                f"Unreadable directory skipped: {path}"
+                DiscoveryWarning(
+                    WarningCode.UNREADABLE_DIRECTORY,
+                    path,
+                )
             )
 
         try:
@@ -122,8 +201,10 @@ class RepositoryDiscovery:
 
                     if directory_path.is_symlink():
                         warnings.append(
-                            "Symlinked directory skipped: "
-                            + relative(directory_path)
+                            DiscoveryWarning(
+                                WarningCode.SYMLINKED_DIRECTORY,
+                                relative(directory_path),
+                            )
                         )
                         continue
 
@@ -134,8 +215,10 @@ class RepositoryDiscovery:
                         )
                     ):
                         warnings.append(
-                            "Ignored directory skipped: "
-                            + relative(directory_path)
+                            DiscoveryWarning(
+                                WarningCode.IGNORED_DIRECTORY,
+                                relative(directory_path),
+                            )
                         )
                         continue
 
@@ -151,8 +234,10 @@ class RepositoryDiscovery:
                         or filename.endswith(".pyc")
                     ):
                         warnings.append(
-                            "Ignored file skipped: "
-                            + relative(file_path)
+                            DiscoveryWarning(
+                                WarningCode.IGNORED_FILE,
+                                relative(file_path),
+                            )
                         )
                         continue
 
@@ -162,8 +247,10 @@ class RepositoryDiscovery:
                             or not file_path.is_file()
                         ):
                             warnings.append(
-                                "Non-regular file skipped: "
-                                + relative(file_path)
+                                DiscoveryWarning(
+                                    WarningCode.NON_REGULAR_FILE,
+                                    relative(file_path),
+                                )
                             )
                             continue
 
@@ -171,8 +258,11 @@ class RepositoryDiscovery:
                     except OSError as exc:
                         reason = exc.strerror or exc.__class__.__name__
                         warnings.append(
-                            f"Unreadable file skipped: "
-                            f"{relative(file_path)} ({reason})"
+                            DiscoveryWarning(
+                                WarningCode.UNREADABLE_FILE,
+                                relative(file_path),
+                                reason,
+                            )
                         )
                         continue
 
@@ -196,5 +286,7 @@ class RepositoryDiscovery:
         return RepositorySnapshot(
             root=root,
             files=tuple(discovered_files),
-            warnings=tuple(sorted(warnings)),
+            warnings=tuple(
+                sorted(warnings, key=lambda warning: warning.message)
+            ),
         )

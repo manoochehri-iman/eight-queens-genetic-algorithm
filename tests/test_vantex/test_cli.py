@@ -35,6 +35,16 @@ def test_build_report_contains_documented_sections(tmp_path: Path) -> None:
     assert "## Warnings" in report
 
 
+def test_build_report_prints_unchanged_warning_text(tmp_path: Path) -> None:
+    (tmp_path / ".coverage").write_text("data", encoding="utf-8")
+    (tmp_path / "main.py").write_text("", encoding="utf-8")
+
+    report = build_report(RepositoryDiscovery().discover(tmp_path))
+
+    assert "- Warnings: 1" in report
+    assert "- Ignored file skipped: .coverage" in report
+
+
 def test_build_report_is_deterministic(tmp_path: Path) -> None:
     create_repository(tmp_path)
     snapshot = RepositoryDiscovery().discover(tmp_path)

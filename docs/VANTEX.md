@@ -72,14 +72,19 @@ The counts reflect that snapshot and change as the repository changes.
 from pathlib import Path
 
 from vantex.languages.detector import LanguageDetector
-from vantex.repository.discovery import RepositoryDiscovery
+from vantex.repository.discovery import RepositoryDiscovery, WarningCode
 from vantex.repository.metadata import RepositoryMetadataAnalyzer
 
 snapshot = RepositoryDiscovery().discover(Path("."))
 
 print("Files:", snapshot.file_count)
 print("Extensions:", snapshot.extension_counts)
-print("Warnings:", snapshot.warnings)
+print("Warnings:", [warning.message for warning in snapshot.warnings])
+print("Ignored directories:", [
+    warning.path
+    for warning in snapshot.warnings
+    if warning.code is WarningCode.IGNORED_DIRECTORY
+])
 
 metadata = RepositoryMetadataAnalyzer().analyze(snapshot)
 print("Directories:", metadata.directory_count)
@@ -206,9 +211,24 @@ in sync.
 | `AsciiDoc` | docs | `.adoc`, `.asciidoc` |  |  |
 | `Org` | docs | `.org` |  |  |
 
+## Warning registry
+
+Every skipped or unreadable path produces a `DiscoveryWarning` with a stable `code`, the relative `path`, an optional `detail`, and a `message` rendered from `WARNING_REGISTRY`. The printed text is unchanged; the code is the durable contract, so filtering never depends on prose.
+
+| Code | Message template | Severity |
+|---|---|---|
+| `unreadable-directory` | `Unreadable directory skipped: {path}` | warning |
+| `symlinked-directory` | `Symlinked directory skipped: {path}` | warning |
+| `ignored-directory` | `Ignored directory skipped: {path}` | warning |
+| `ignored-file` | `Ignored file skipped: {path}` | warning |
+| `non-regular-file` | `Non-regular file skipped: {path}` | warning |
+| `unreadable-file` | `Unreadable file skipped: {path} ({detail})` | warning |
+
+Adding a new warning means one registry row plus the call site that emits it; no CLI, test or downstream consumer has to change. Severity is data in the registry, not a field on the warning, so changing or adding a classification later is also a one-row edit. A test keeps this table in sync with `WarningCode`.
+
 ## Data model
 
-- `RepositorySnapshot` holds the root path, the sorted tuple of `RepositoryFile` entries (`path`, `extension`, `size_bytes`), the derived `file_count` and `extension_counts`, and a sorted tuple of `warnings` for skipped or unreadable paths.
+- `RepositorySnapshot` holds the root path, the sorted tuple of `RepositoryFile` entries (`path`, `extension`, `size_bytes`), the derived `file_count` and `extension_counts`, and a sorted tuple of `DiscoveryWarning` entries for skipped or unreadable paths.
 - `RepositoryMetadata` holds directory count, maximum depth, total size, largest files, important files, test files and documentation files.
 - `LanguageReport` holds total/detected file counts and the per-language counts with percentages.
 
@@ -219,7 +239,7 @@ Important files are matched against the explicit `RepositoryMetadataAnalyzer.IMP
 ## Known limitations
 
 - Unreadable directories and files are skipped and recorded in `RepositorySnapshot.warnings`; they are not included in `files`. A snapshot can still be incomplete, but never silently.
-- Ignored directories (including `build` and `dist`), symlinks, `.pyc` files and custom-ignored files are excluded, but each skipped path is recorded in `warnings`; a symlinked directory is reported as `Symlinked directory skipped`. Custom ignore patterns are merged with the defaults and cannot unignore a default name, so generated output or a dependency directory under a default name will not be discovered — check the warnings.
+- Ignored directories (including `build` and `dist`), symlinks, `.pyc` files and custom-ignored files are excluded, but each skipped path is recorded in `warnings`; a symlinked directory is reported with code `symlinked-directory` and the message `Symlinked directory skipped`. Custom ignore patterns are merged with the defaults and cannot unignore a default name, so generated output or a dependency directory under a default name will not be discovered — check the warnings.
 - Language detection is a deterministic registry lookup, not content analysis. `languages` contains only `code` entries; `data_and_docs` contains `data` and `docs` entries such as JSON, YAML, TOML and Markdown. Ambiguous extensions such as `.h` → C, `.m` → Objective-C, `.pl` → Perl and `.v` → V use a single fixed mapping recorded in the registry. `Dockerfile`/`Containerfile` names are matched case-insensitively with an exact basename or a dot-separated suffix (for example `Dockerfile.prod`), so `DockerfileHelper.java` is detected as Java, not Dockerfile. Percentages are computed over all detected files and rounded per entry, so they do not always sum to exactly 100%.
 - `RepositoryMetadataAnalyzer` requires a `RepositorySnapshot` and a non-negative integer `largest_files_limit`; invalid inputs raise `TypeError` or `ValueError`.
 
