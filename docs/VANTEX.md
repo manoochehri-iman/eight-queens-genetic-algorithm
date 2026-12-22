@@ -39,13 +39,13 @@ The report is deterministic: files, directories, depth, size, important/test/doc
 
 ## Summary
 
-- Files: 50
+- Files: 52
 - Directories: 14
 - Maximum depth: 3
 - Important files: 4
 - Test files: 19
 - Documentation files: 2
-- Detected files: 47
+- Detected files: 49
 - Undetected files: 3
 - Warnings: 20
 
@@ -53,15 +53,15 @@ The report is deterministic: files, directories, depth, size, important/test/doc
 
 | Language | Files | Percentage |
 |---|---:|---:|
-| Python | 43 | 91.49% |
+| Python | 45 | 91.84% |
 
 ## Data & docs
 
 | Language | Files | Percentage |
 |---|---:|---:|
-| Markdown | 2 | 4.26% |
-| TOML | 1 | 2.13% |
-| YAML | 1 | 2.13% |
+| Markdown | 2 | 4.08% |
+| TOML | 1 | 2.04% |
+| YAML | 1 | 2.04% |
 ```
 
 The counts reflect that snapshot and change as the repository changes.
@@ -225,6 +225,39 @@ Every skipped or unreadable path produces a `DiscoveryWarning` with a stable `co
 | `unreadable-file` | `Unreadable file skipped: {path} ({detail})` | warning |
 
 Adding a new warning means one registry row plus the call site that emits it; no CLI, test or downstream consumer has to change. Severity is data in the registry, not a field on the warning, so changing or adding a classification later is also a one-row edit. A test keeps this table in sync with `WarningCode`.
+
+## Report sections
+
+The CLI report is assembled from `SECTION_REGISTRY`. Each section has a stable `name`, a display `title`, and a renderer that receives a shared `ReportContext`. The default order is:
+
+| Name | Title |
+|---|---|
+| `summary` | Summary |
+| `languages` | Languages |
+| `data_and_docs` | Data & docs |
+| `important_files` | Important files |
+| `test_files` | Test files |
+| `documentation_files` | Documentation files |
+| `warnings` | Warnings |
+
+Adding a section needs one `SectionDefinition` plus its renderer; no CLI or existing section changes. A test keeps this table in sync with the registry.
+
+```python
+from pathlib import Path
+
+from vantex.reporting import SECTION_REGISTRY, SectionDefinition, build_report
+from vantex.repository.discovery import RepositoryDiscovery
+
+
+def render_custom(context):
+    return [f"- custom: {context.snapshot.file_count}"]
+
+
+snapshot = RepositoryDiscovery().discover(Path("."))
+custom = SectionDefinition("custom", "Custom", render_custom)
+report = build_report(snapshot, (*SECTION_REGISTRY, custom))
+assert "## Custom" in report
+```
 
 ## Data model
 
