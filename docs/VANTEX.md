@@ -15,7 +15,7 @@ VANTEX currently implements repository discovery, structural metadata analysis, 
 | Python import inventory | Implemented |
 | Static analysis, security, sandboxing, remediation, advanced reporting | Not implemented |
 
-`vantex analyze <path>` exposes these capabilities, with `--level simple`, `--level standard` (default) and `--level advanced`. The same data is available through the Python API as immutable dataclasses.
+`vantex analyze <path>` exposes these capabilities, with `--level simple`, `--level standard` (default), `--level medium` and `--level advanced`. The same data is available through the Python API as immutable dataclasses.
 
 ## Installation
 
@@ -31,6 +31,7 @@ No external runtime dependencies are required.
 
 ```bash
 vantex analyze .                  # standard report to stdout
+python -m vantex analyze .        # equivalent module invocation
 vantex analyze . --level simple   # short version for non-technical users
 vantex analyze . --level medium   # standard + import summary
 vantex analyze . --level advanced # full import edges and packages
