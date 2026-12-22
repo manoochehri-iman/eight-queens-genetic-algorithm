@@ -17,6 +17,7 @@ from vantex.repository.metadata import (
     RepositoryMetadata,
     RepositoryMetadataAnalyzer,
 )
+from vantex.structure import StructureAnalyzer, StructureReport
 
 
 @dataclass(frozen=True, slots=True)
@@ -27,6 +28,7 @@ class ReportContext:
     metadata: RepositoryMetadata
     language_report: LanguageReport
     import_report: ImportReport
+    structure_report: StructureReport
 
 
 @dataclass(frozen=True, slots=True)
@@ -288,6 +290,39 @@ def _data_internal_imports(context: ReportContext) -> list[dict[str, str]]:
     ]
 
 
+def _render_import_cycles(context: ReportContext) -> list[str]:
+    return [
+        "- " + ", ".join(f"`{path}`" for path in cycle)
+        for cycle in context.structure_report.cycles
+    ] or ["_None._"]
+
+
+def _data_import_cycles(context: ReportContext) -> list[list[str]]:
+    return [list(cycle) for cycle in context.structure_report.cycles]
+
+
+def _render_branching_complexity(context: ReportContext) -> list[str]:
+    return [
+        f"- `{item.file}`: `{item.function}` "
+        f"(line {item.line}, score {item.score})"
+        for item in context.structure_report.complexity_hotspots
+    ] or ["_None._"]
+
+
+def _data_branching_complexity(
+    context: ReportContext,
+) -> list[dict[str, object]]:
+    return [
+        {
+            "file": item.file,
+            "function": item.function,
+            "line": item.line,
+            "score": item.score,
+        }
+        for item in context.structure_report.complexity_hotspots
+    ]
+
+
 def _data_import_summary(context: ReportContext) -> dict[str, int]:
     report = context.import_report
     return {
@@ -371,6 +406,18 @@ SECTION_REGISTRY: tuple[SectionDefinition, ...] = (
         _render_external_packages,
         lambda context: list(context.import_report.external_modules),
     ),
+    SectionDefinition(
+        "import_cycles",
+        "Import cycles",
+        _render_import_cycles,
+        _data_import_cycles,
+    ),
+    SectionDefinition(
+        "branching_complexity",
+        "Branching complexity",
+        _render_branching_complexity,
+        _data_branching_complexity,
+    ),
 )
 
 SIMPLE_SECTION_NAMES = frozenset({
@@ -425,11 +472,13 @@ REPORT_FORMATS = ("markdown", "json")
 
 
 def _build_context(snapshot: RepositorySnapshot) -> ReportContext:
+    import_report = ImportAnalyzer().analyze(snapshot)
     return ReportContext(
         snapshot=snapshot,
         metadata=RepositoryMetadataAnalyzer().analyze(snapshot),
         language_report=LanguageDetector().detect(snapshot),
-        import_report=ImportAnalyzer().analyze(snapshot),
+        import_report=import_report,
+        structure_report=StructureAnalyzer().analyze(snapshot, import_report),
     )
 
 
