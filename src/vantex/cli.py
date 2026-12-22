@@ -3,7 +3,13 @@ import sys
 from collections.abc import Sequence
 from pathlib import Path
 
-from vantex.reporting import REPORT_LEVELS, build_report, sections_for
+from vantex.reporting import (
+    REPORT_FORMATS,
+    REPORT_LEVELS,
+    build_json_report,
+    build_report,
+    sections_for,
+)
 from vantex.repository.discovery import (
     RepositoryDiscovery,
     RepositoryDiscoveryError,
@@ -16,7 +22,7 @@ def main(argv: Sequence[str] | None = None) -> int:
     parser = argparse.ArgumentParser(
         prog="vantex",
         description=(
-            "Analyse a local repository and produce a Markdown report."
+            "Analyse a local repository and produce a Markdown or JSON report."
         ),
     )
     subcommands = parser.add_subparsers(
@@ -40,6 +46,12 @@ def main(argv: Sequence[str] | None = None) -> int:
         help="Report detail level (default: standard)",
     )
     analyze.add_argument(
+        "--format",
+        choices=REPORT_FORMATS,
+        default="markdown",
+        help="Report format (default: markdown)",
+    )
+    analyze.add_argument(
         "-o",
         "--output",
         type=Path,
@@ -54,7 +66,9 @@ def main(argv: Sequence[str] | None = None) -> int:
         print(f"vantex: {exc}", file=sys.stderr)
         return 2
 
-    report = build_report(snapshot, sections_for(args.level))
+    sections = sections_for(args.level)
+    builder = build_json_report if args.format == "json" else build_report
+    report = builder(snapshot, sections)
 
     if args.output is None:
         print(report, end="")

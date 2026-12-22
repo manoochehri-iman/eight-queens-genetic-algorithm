@@ -1,3 +1,4 @@
+import json
 from pathlib import Path
 
 import pytest
@@ -136,6 +137,42 @@ def test_module_entry_point_runs_cli(tmp_path: Path) -> None:
 
     assert result.returncode == 0
     assert "# VANTEX repository report" in result.stdout
+
+
+def test_json_format_respects_level(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture,
+) -> None:
+    create_repository(tmp_path)
+
+    exit_code = main(
+        ["analyze", str(tmp_path), "--level", "medium", "--format", "json"]
+    )
+
+    payload = json.loads(capsys.readouterr().out)
+    assert exit_code == 0
+    assert "import_summary" in payload
+    assert "internal_imports" not in payload
+    assert payload["import_summary"]["python_files"] == 2
+
+
+def test_json_format_can_be_written_to_output(tmp_path: Path) -> None:
+    create_repository(tmp_path)
+    output = tmp_path.parent / "report.json"
+
+    exit_code = main(
+        [
+            "analyze",
+            str(tmp_path),
+            "--format",
+            "json",
+            "--output",
+            str(output),
+        ]
+    )
+
+    assert exit_code == 0
+    assert "summary" in json.loads(output.read_text(encoding="utf-8"))
 
 
 def test_main_writes_report_to_output(tmp_path: Path) -> None:

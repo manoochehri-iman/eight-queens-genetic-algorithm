@@ -89,6 +89,7 @@ vantex analyze .
 vantex analyze . --level simple
 vantex analyze . --level medium
 vantex analyze . --level advanced
+vantex analyze . --format json
 vantex analyze . --output report.md
 ```
 
