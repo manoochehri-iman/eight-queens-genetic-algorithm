@@ -102,11 +102,77 @@ def test_json_report_follows_selected_level(tmp_path: Path) -> None:
     ]
     assert payload["import_summary"]["external_packages"] == 1
     assert payload["external_packages"] == ["os"]
+    assert payload["summary"]["warnings"] == 0
+    assert payload["summary"]["skipped_items"] == 1
     warning = payload["warnings"][0]
     assert set(warning) == {"code", "path", "severity", "message"}
+    assert warning["code"] == "ignored-file"
     assert warning["path"] == ".coverage"
+    assert warning["severity"] == "info"
     assert warning["message"] == snapshot.warnings[0].message
     assert report == build_json_report(snapshot, sections_for("advanced"))
+
+
+def test_clean_repository_reports_zero_warnings_and_skipped_items(
+    tmp_path: Path,
+) -> None:
+    (tmp_path / ".coverage").write_text("data", encoding="utf-8")
+    snapshot = RepositoryDiscovery().discover(tmp_path)
+
+    report = build_report(snapshot)
+    payload = json.loads(build_json_report(snapshot, sections_for("standard")))
+
+    assert "- Warnings: 0" in report
+    assert "- Skipped items: 1" in report
+    assert "## Warnings\n\n_None._\n" in report
+    assert payload["summary"]["warnings"] == 0
+    assert payload["summary"]["skipped_items"] == 1
+    assert payload["warnings"] == [
+        {
+            "code": "ignored-file",
+            "path": ".coverage",
+            "severity": "info",
+            "message": "Ignored file skipped: .coverage",
+        }
+    ]
+
+
+def test_unreadable_path_reports_warning_and_other_skips_are_info(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    (tmp_path / ".coverage").write_text("data", encoding="utf-8")
+    (tmp_path / "broken.py").write_text("", encoding="utf-8")
+    (tmp_path / "main.py").write_text("", encoding="utf-8")
+
+    original_stat = Path.stat
+
+    def fake_stat(self: Path, *args: object, **kwargs: object) -> object:
+        if self.name == "broken.py":
+            error = OSError("Permission denied")
+            error.strerror = "Permission denied"
+            raise error
+        return original_stat(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "stat", fake_stat)
+    snapshot = RepositoryDiscovery().discover(tmp_path)
+
+    report = build_report(snapshot)
+    payload = json.loads(build_json_report(snapshot, sections_for("standard")))
+
+    assert "- Warnings: 1" in report
+    assert "- Skipped items: 1" in report
+    assert "- Unreadable file skipped: broken.py (Permission denied)" in report
+    assert "- Ignored file skipped: .coverage" not in report
+    assert payload["summary"]["warnings"] == 1
+    assert payload["summary"]["skipped_items"] == 1
+    assert {
+        (entry["code"], entry["path"], entry["severity"])
+        for entry in payload["warnings"]
+    } == {
+        ("ignored-file", ".coverage", "info"),
+        ("unreadable-file", "broken.py", "warning"),
+    }
 
 
 def test_json_report_respects_simple_level_and_custom_section(

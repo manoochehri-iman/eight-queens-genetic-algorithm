@@ -323,6 +323,20 @@ def test_warning_registry_is_complete() -> None:
         )
 
 
+def test_warning_severities_split_expected_skips_from_problems() -> None:
+    assert {
+        code: definition.severity
+        for code, definition in WARNING_REGISTRY.items()
+    } == {
+        WarningCode.IGNORED_DIRECTORY: WarningSeverity.INFO,
+        WarningCode.IGNORED_FILE: WarningSeverity.INFO,
+        WarningCode.SYMLINKED_DIRECTORY: WarningSeverity.INFO,
+        WarningCode.NON_REGULAR_FILE: WarningSeverity.INFO,
+        WarningCode.UNREADABLE_DIRECTORY: WarningSeverity.WARNING,
+        WarningCode.UNREADABLE_FILE: WarningSeverity.WARNING,
+    }
+
+
 def test_warning_definition_is_shared() -> None:
     warning = DiscoveryWarning(WarningCode.IGNORED_DIRECTORY, ".venv")
 
