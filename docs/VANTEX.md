@@ -23,15 +23,16 @@ VANTEX currently implements repository discovery, structural metadata analysis, 
 From the repository root:
 
 ```bash
-python -m pip install -e ".[dev]"
+python -m pip install .           # user install
+python -m pip install -e ".[dev]" # editable development install with tests
 ```
 
-No external runtime dependencies are required.
+No external runtime dependencies are required. Installing the package declares the `vantex` console command; `python -m vantex` works directly from the source tree without installing console scripts (useful if an existing editable environment is stale).
 
 ## Command line
 
 ```bash
-vantex analyze .                  # standard report to stdout
+vantex analyze .                  # standard report to stdout (after install)
 python -m vantex analyze .        # equivalent module invocation
 vantex analyze . --level simple   # short version for non-technical users
 vantex analyze . --level medium   # standard + import summary
@@ -42,20 +43,20 @@ vantex analyze . -o report.md     # write it to a file
 
 `--format json` emits one JSON object keyed by the selected section names, with the same contents and level filtering as the Markdown report. Warnings include `code`, `path`, `severity` and `message`. The Python equivalent is `build_json_report(snapshot, sections_for("medium"))` from `vantex.reporting`.
 
-The report is deterministic: files, directories, depth, size, important/test/documentation files, code and data/docs counts, and the sorted discovery warnings. Abridged real output from this repository on 2026-12-22:
+The report is deterministic: files, directories, depth, size, important/test/documentation files, code and data/docs counts, and the sorted discovery warnings. Abridged real output from this repository on 2026-12-23:
 
 ```text
 # VANTEX repository report
 
 ## Summary
 
-- Files: 54
+- Files: 57
 - Directories: 14
 - Maximum depth: 3
 - Important files: 4
-- Test files: 19
+- Test files: 22
 - Documentation files: 2
-- Detected files: 51
+- Detected files: 54
 - Undetected files: 3
 - Warnings: 20
 
@@ -63,15 +64,15 @@ The report is deterministic: files, directories, depth, size, important/test/doc
 
 | Language | Files | Percentage |
 |---|---:|---:|
-| Python | 47 | 92.16% |
+| Python | 50 | 92.59% |
 
 ## Data & docs
 
 | Language | Files | Percentage |
 |---|---:|---:|
-| Markdown | 2 | 3.92% |
-| TOML | 1 | 1.96% |
-| YAML | 1 | 1.96% |
+| Markdown | 2 | 3.7% |
+| TOML | 1 | 1.85% |
+| YAML | 1 | 1.85% |
 ```
 
 The counts reflect that snapshot and change as the repository changes.
