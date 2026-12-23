@@ -489,6 +489,7 @@ def sections_for(level: str) -> tuple[SectionDefinition, ...]:
 STANDARD_SECTIONS = sections_for("standard")
 REPORT_LEVELS = ("simple", "standard", "medium", "advanced")
 REPORT_FORMATS = ("markdown", "json")
+JSON_SCHEMA_VERSION = 1
 
 
 def _build_context(snapshot: RepositorySnapshot) -> ReportContext:
@@ -527,13 +528,14 @@ def build_json_report(
     """Render the selected sections as deterministic machine-readable JSON."""
 
     context = _build_context(snapshot)
-    payload = {
-        section.name: (
+    payload: dict[str, object] = {
+        "schema_version": JSON_SCHEMA_VERSION,
+    }
+    for section in sections:
+        payload[section.name] = (
             section.data(context)
             if section.data is not None
             else {"lines": section.render(context)}
         )
-        for section in sections
-    }
 
     return json.dumps(payload, indent=2, ensure_ascii=False) + "\n"

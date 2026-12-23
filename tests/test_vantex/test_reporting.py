@@ -4,6 +4,7 @@ from pathlib import Path
 import pytest
 
 from vantex.reporting import (
+    JSON_SCHEMA_VERSION,
     REPORT_FORMATS,
     REPORT_LEVELS,
     SECTION_REGISTRY,
@@ -27,6 +28,26 @@ def test_registry_has_unique_stable_names() -> None:
 
     assert len(names) == len(set(names))
     assert all(section.title for section in SECTION_REGISTRY)
+
+
+@pytest.mark.parametrize("level", REPORT_LEVELS)
+def test_json_schema_version_is_first_key_at_every_level(
+    level: str,
+    tmp_path: Path,
+) -> None:
+    (tmp_path / "main.py").write_text("", encoding="utf-8")
+    snapshot = RepositoryDiscovery().discover(tmp_path)
+    sections = sections_for(level)
+
+    first = build_json_report(snapshot, sections)
+    payload = json.loads(first)
+
+    assert isinstance(JSON_SCHEMA_VERSION, int)
+    assert next(iter(payload)) == "schema_version"
+    assert payload["schema_version"] == JSON_SCHEMA_VERSION == 1
+    assert list(payload)[1:] == [section.name for section in sections]
+    assert first == build_json_report(snapshot, sections)
+    assert "schema_version" not in build_report(snapshot, sections)
 
 
 def test_custom_section_can_be_appended(tmp_path: Path) -> None:
@@ -90,8 +111,10 @@ def test_json_report_follows_selected_level(tmp_path: Path) -> None:
     payload = json.loads(report)
 
     assert list(payload) == [
-        section.name for section in SECTION_REGISTRY
+        "schema_version",
+        *(section.name for section in SECTION_REGISTRY),
     ]
+    assert payload["schema_version"] == JSON_SCHEMA_VERSION == 1
     assert payload["plain_summary"] == {
         "files": 1,
         "folders": 0,
@@ -192,12 +215,14 @@ def test_json_report_respects_simple_level_and_custom_section(
     )
 
     assert list(payload) == [
+        "schema_version",
         "plain_summary",
         "plain_profile",
         "languages",
         "plain_warnings",
         "custom",
     ]
+    assert payload["schema_version"] == 1
     assert payload["plain_profile"] == {
         "main_language": "Python",
         "main_language_percentage": 100.0,
