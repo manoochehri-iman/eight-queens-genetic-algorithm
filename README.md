@@ -1,26 +1,36 @@
 # Eight Queens Genetic Algorithm
 
-This repository develops three independent Python packages together. Installing the project installs all three.
+This repository contains three separate Python packages developed in one codebase: `queens_ga`, `project_updates`, and `vantex`. They are packaged together for now, but VANTEX does not import or depend on the other two.
 
 | Package | Status | What it does | Entry point |
 |---|---|---|---|
 | `queens_ga` | Stable | N-Queens solver using a genetic algorithm, with benchmarking and CSV export | `python -m queens_ga` or `queens-ga` |
 | `project_updates` | Experimental | Summarises Git history into activity reports | Python API: `ProjectUpdatePipeline` |
-| `vantex` | Alpha | Repository discovery, structural metadata, language registry and report levels for different audiences | `vantex analyze <path>` or Python API |
+| `vantex` | Alpha | Repository analysis reports (discovery, metadata, languages, Python imports/structure signals, 4 levels, Markdown/JSON) | `python -m vantex analyze <path>` (or `vantex ...` after install) |
 
-These statuses describe what is implemented today, not future roadmap items. VANTEX's `analyze` command only covers phases 1 and 2; its limitations are listed in [docs/VANTEX.md](docs/VANTEX.md).
+These statuses describe what is implemented today. The VANTEX capability/limitation table in [docs/VANTEX.md](docs/VANTEX.md) is the source of truth for VANTEX.
 
 **Author:** Iman
 
 ## Installation
 
-Requirements: Python 3.10 or higher, pip, and no external runtime dependencies.
+Requirements: Python 3.10 or higher and pip. No external runtime dependencies.
+
+User install (from the repository root):
+
+```bash
+python -m pip install .
+```
+
+Development install (editable, with tests):
 
 ```bash
 git clone https://github.com/manoochehri-iman/eight-queens-genetic-algorithm.git
 cd eight-queens-genetic-algorithm
 python -m pip install -e ".[dev]"
 ```
+
+> Note: the `vantex` and `queens-ga` console commands are declared in `pyproject.toml`. If a command is not found in an existing editable environment, use `python -m vantex ...` / `python -m queens_ga ...` or reinstall the package (`python -m pip install -e .`).
 
 ## queens_ga
 
@@ -85,13 +95,15 @@ Current limitations: merge commits are excluded by default, renames are not dete
 VANTEX reads a local directory and summarises its files, structural metadata, documentation, test files and detected languages. Reports have four detail levels: `simple` for non-technical users, `standard` (default) for junior users, `medium` for a practical report plus an import summary, and `advanced` for senior users with the full Python import list, import cycles and branching-complexity hotspots. The Python API exposes the same data as dataclasses.
 
 ```bash
-vantex analyze .
-vantex analyze . --level simple
-vantex analyze . --level medium
-vantex analyze . --level advanced
-vantex analyze . --format json
-vantex analyze . --output report.md
+python -m vantex analyze .
+python -m vantex analyze . --level simple
+python -m vantex analyze . --level medium
+python -m vantex analyze . --level advanced
+python -m vantex analyze . --format json
+python -m vantex analyze . --output report.md
 ```
+
+After `python -m pip install .`, the same commands are also available as `vantex ...`.
 
 ```python
 from pathlib import Path
