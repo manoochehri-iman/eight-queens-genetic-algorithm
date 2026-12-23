@@ -43,7 +43,13 @@ vantex analyze . --format json    # machine-readable output (any level)
 vantex analyze . -o report.md     # write it to a file
 ```
 
-`--format json` emits one JSON object keyed by the selected section names, with the same contents and level filtering as the Markdown report. Warnings include `code`, `path`, `severity` and `message`. The Python equivalent is `build_json_report(snapshot, sections_for("medium"))` from `vantex.reporting`.
+`--format json` emits one JSON object whose first key is `"schema_version"` (integer `1`), followed by the selected section names, with the same contents and level filtering as the Markdown report. Warnings include `code`, `path`, `severity` and `message`. The Python equivalent is `build_json_report(snapshot, sections_for("medium"))` from `vantex.reporting`.
+
+### JSON contract (version 1)
+
+`schema_version` is emitted by `build_json_report` at every level (`simple`, `standard`, `medium`, `advanced`) and for custom section lists; it is always the first key in the payload. Markdown output does not contain it.
+
+Within major version `1`, the contract is stable and **additive only**: section names, their order, and existing key names and value types do not change; new keys, sections or values may be added. Removing or renaming a section or key, changing a value's type, or changing the meaning of an existing value is a breaking change and requires bumping `schema_version` to `2`. `summary.warnings` (real `warning`-severity entries only) and `summary.skipped_items` are version 1 semantics. `SECTION_REGISTRY` remains the single source of truth for section names in both formats, and registry-driven tests keep the documented tables in sync; no separate JSON Schema file is maintained.
 
 Exit codes are the same for `vantex` and `python -m vantex`:
 
