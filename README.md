@@ -2,13 +2,13 @@
 
 This repository contains three separate Python packages developed in one codebase: `queens_ga`, `project_updates`, and `vantex`. They are packaged together for now, but VANTEX does not import or depend on the other two.
 
-| Package | Status | What it does | Entry point |
-|---|---|---|---|
-| `queens_ga` | Stable | N-Queens solver using a genetic algorithm, with benchmarking and CSV export | `python -m queens_ga` or `queens-ga` |
-| `project_updates` | Experimental | Summarises Git history into activity reports | Python API: `ProjectUpdatePipeline` |
-| `vantex` | Alpha | Repository analysis reports (discovery, metadata, languages, Python imports/structure signals, 4 levels, Markdown/JSON) | `python -m vantex analyze <path>` (or `vantex ...` after install) |
+| Package | What it does | Entry point |
+|---|---|---|
+| `queens_ga` | N-Queens solver using a genetic algorithm, with benchmarking and CSV export | `python -m queens_ga` or `queens-ga` |
+| `project_updates` | Summarises Git history into activity reports | Python API: `ProjectUpdatePipeline` |
+| `vantex` | Repository analysis reports (discovery, metadata, languages, Python imports/structure signals, 4 levels, Markdown/JSON) | `python -m vantex analyze <path>` (or `vantex ...` after install) |
 
-These statuses describe what is implemented today. The VANTEX capability/limitation table in [docs/VANTEX.md](docs/VANTEX.md) is the source of truth for VANTEX.
+VANTEX status and limitations live in one place: the capability table and "Known limitations" section in [docs/VANTEX.md](docs/VANTEX.md).
 
 **Author:** Iman
 
@@ -92,7 +92,7 @@ Current limitations: merge commits are excluded by default, renames are not dete
 
 ## VANTEX
 
-VANTEX reads a local directory and summarises its files, structural metadata, documentation, test files and detected languages. Reports have four detail levels: `simple` for non-technical users, `standard` (default) for junior users, `medium` for a practical report plus an import summary, and `advanced` for senior users with the full Python import list, import cycles and branching-complexity hotspots. The Python API exposes the same data as dataclasses.
+VANTEX reads a local directory and summarises its files, structural metadata, documentation, test files and detected languages. Reports have four detail levels: `simple` for non-technical users, `standard` (default) for junior users, `medium` for a practical report plus an import summary, and `advanced` for senior users with the full Python import list, import cycles and branching-complexity hotspots. Import analysis, import cycles and branching complexity are **Python-only** (`.py` files parsed with `ast`); language detection covers the curated registry of code and data/docs languages. The Python API exposes the same data as dataclasses.
 
 ```bash
 python -m vantex analyze .
