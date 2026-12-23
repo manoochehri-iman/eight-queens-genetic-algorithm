@@ -127,6 +127,10 @@ def test_module_user_errors_exit_two_without_traceback(tmp_path: Path) -> None:
         ),
         ((), "the following arguments are required"),
         (("analyze", str(tmp_path), "--output", str(unwritable)), "vantex:"),
+        (
+            ("analyze", str(tmp_path), "--include-dir", "src"),
+            "Unknown default-ignored",
+        ),
     ]
 
     for args, expected in cases:
@@ -136,6 +140,43 @@ def test_module_user_errors_exit_two_without_traceback(tmp_path: Path) -> None:
         assert expected in result.stderr, args
         assert "Traceback" not in result.stderr, args
         assert len(result.stderr) < 600, args
+
+
+def test_module_include_dir_scans_default_ignored_directory(
+    tmp_path: Path,
+) -> None:
+    create_repository(tmp_path)
+    build = tmp_path / "build"
+    build.mkdir()
+    (build / "generated.py").write_text("", encoding="utf-8")
+
+    result = run_module(
+        "analyze",
+        str(tmp_path),
+        "--include-dir",
+        "build",
+        "--format",
+        "json",
+    )
+
+    assert result.returncode == 0
+    assert result.stderr == ""
+    payload = json.loads(result.stdout)
+    default_payload = json.loads(
+        run_module("analyze", str(tmp_path), "--format", "json").stdout
+    )
+
+    assert payload["schema_version"] == 1
+    assert default_payload["summary"]["files"] == 2
+    assert default_payload["summary"]["skipped_items"] == 1
+    assert payload["summary"]["files"] == 3
+    assert payload["summary"]["skipped_items"] == 0
+    assert payload["languages"] == [
+        {"language": "Python", "files": 2, "percentage": 66.67},
+    ]
+    assert payload["data_and_docs"] == [
+        {"language": "Markdown", "files": 1, "percentage": 33.33},
+    ]
 
 
 def test_console_script_matches_module_invocation(tmp_path: Path) -> None:

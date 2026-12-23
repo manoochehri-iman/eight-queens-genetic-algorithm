@@ -147,6 +147,87 @@ def test_empty_custom_ignores_keep_defaults(tmp_path: Path) -> None:
     assert has_warning(snapshot, WarningCode.IGNORED_FILE, ".coverage")
 
 
+def test_include_directories_scans_named_defaults(tmp_path: Path) -> None:
+    build = tmp_path / "build"
+    build.mkdir()
+    (build / "generated.py").write_text("", encoding="utf-8")
+    (tmp_path / "dist").mkdir()
+    (tmp_path / "dist" / "bundle.py").write_text("", encoding="utf-8")
+    (tmp_path / "main.py").write_text("", encoding="utf-8")
+
+    discovery = RepositoryDiscovery(include_directories={"build"})
+    snapshot = discovery.discover(tmp_path)
+
+    assert [file.path for file in snapshot.files] == [
+        "build/generated.py",
+        "main.py",
+    ]
+    assert not has_warning(
+        snapshot, WarningCode.IGNORED_DIRECTORY, "build"
+    )
+    assert has_warning(snapshot, WarningCode.IGNORED_DIRECTORY, "dist")
+
+
+def test_explicit_ignores_win_over_include_directories(
+    tmp_path: Path,
+) -> None:
+    build = tmp_path / "build"
+    build.mkdir()
+    (build / "generated.py").write_text("", encoding="utf-8")
+    (tmp_path / "main.py").write_text("", encoding="utf-8")
+
+    discovery = RepositoryDiscovery(
+        ignored_directories={"build"},
+        include_directories={"build"},
+    )
+    snapshot = discovery.discover(tmp_path)
+
+    assert [file.path for file in snapshot.files] == ["main.py"]
+    assert has_warning(snapshot, WarningCode.IGNORED_DIRECTORY, "build")
+
+
+def test_include_directories_keeps_nested_skips_and_symlinks(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    build = tmp_path / "build"
+    build.mkdir()
+    (build / "generated.py").write_text("", encoding="utf-8")
+    (build / "__pycache__").mkdir()
+    (build / "__pycache__" / "cached.pyc").write_bytes(b"compiled")
+    linked = build / "linked"
+    linked.mkdir()
+    (linked / "inside.py").write_text("", encoding="utf-8")
+
+    original_is_symlink = Path.is_symlink
+
+    def fake_is_symlink(
+        self: Path, *args: object, **kwargs: object
+    ) -> bool:
+        if self.name == "linked":
+            return True
+        return original_is_symlink(self, *args, **kwargs)
+
+    monkeypatch.setattr(Path, "is_symlink", fake_is_symlink)
+
+    snapshot = RepositoryDiscovery(
+        include_directories={"build"}
+    ).discover(tmp_path)
+
+    assert [file.path for file in snapshot.files] == ["build/generated.py"]
+    assert has_warning(
+        snapshot, WarningCode.IGNORED_DIRECTORY, "build/__pycache__"
+    )
+    assert has_warning(
+        snapshot, WarningCode.SYMLINKED_DIRECTORY, "build/linked"
+    )
+
+
+def test_unknown_include_directories_are_rejected() -> None:
+    with pytest.raises(ValueError, match="Unknown default-ignored"):
+        RepositoryDiscovery(include_directories={"src"})
+
+
 def test_reject_nonexistent_repository() -> None:
     discovery = RepositoryDiscovery()
 

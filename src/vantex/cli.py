@@ -57,12 +57,24 @@ def main(argv: Sequence[str] | None = None) -> int:
         type=Path,
         help="Write the report to this file instead of stdout",
     )
+    analyze.add_argument(
+        "--include-dir",
+        action="append",
+        metavar="NAME",
+        dest="include_dirs",
+        help=(
+            "Scan a default-ignored directory NAME "
+            "(repeatable, for example build or dist)"
+        ),
+    )
 
     args = parser.parse_args(argv)
 
     try:
-        snapshot = RepositoryDiscovery().discover(args.path)
-    except RepositoryDiscoveryError as exc:
+        snapshot = RepositoryDiscovery(
+            include_directories=set(args.include_dirs or ()),
+        ).discover(args.path)
+    except (RepositoryDiscoveryError, ValueError) as exc:
         print(f"vantex: {exc}", file=sys.stderr)
         return 2
 
