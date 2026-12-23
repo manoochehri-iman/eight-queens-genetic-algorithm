@@ -170,92 +170,13 @@ The matching CLI invocation is `vantex analyze . --include-dir build --include-d
 All detection comes from one curated registry in
 `LanguageDetector.LANGUAGE_REGISTRY`. Each entry has a category (`code`,
 `data` or `docs`), zero or more extensions, zero or more special filenames,
-and a note when an extension is ambiguous. The registry covers low-level
-and systems languages through currently used languages; it is deliberately
-curated rather than inferred from file content.
+and a note when an extension is ambiguous. The full registry table lives in
+[LANGUAGES.md](LANGUAGES.md); `languages` contains only `code` entries and
+`data_and_docs` contains `data` and `docs` entries.
 
 To add a language, add one `LanguageDefinition` row, add a detection test,
-and update this table. A test checks that the table and the registry stay
-in sync.
-
-| Language | Category | Extensions | Special names | Notes |
-|---|---|---|---|---|
-| `Assembly` | code | `.asm`, `.s`, `.nasm` |  | `.s` is shared with other assemblers. |
-| `C` | code | `.c`, `.h` |  | `.h` is mapped to C by default. |
-| `C++` | code | `.cpp`, `.cc`, `.cxx`, `.hpp`, `.hh`, `.hxx` |  |  |
-| `Objective-C` | code | `.m` |  | `.m` is mapped to Objective-C. |
-| `Objective-C++` | code | `.mm` |  |  |
-| `Rust` | code | `.rs` |  |  |
-| `Zig` | code | `.zig` |  |  |
-| `Odin` | code | `.odin` |  |  |
-| `Nim` | code | `.nim` |  |  |
-| `V` | code | `.v` |  | `.v` is mapped to V, not Verilog. |
-| `D` | code | `.d` |  |  |
-| `Carbon` | code | `.carbon` |  |  |
-| `Mojo` | code | `.mojo` |  |  |
-| `Go` | code | `.go` | `go.mod` |  |
-| `C#` | code | `.cs` |  |  |
-| `Java` | code | `.java` |  |  |
-| `Kotlin` | code | `.kt`, `.kts` |  |  |
-| `Scala` | code | `.scala` |  |  |
-| `Groovy` | code | `.groovy`, `.gradle` | `Jenkinsfile` |  |
-| `Clojure` | code | `.clj`, `.cljs`, `.cljc`, `.edn` |  |  |
-| `JavaScript` | code | `.js`, `.jsx`, `.mjs`, `.cjs` |  |  |
-| `TypeScript` | code | `.ts`, `.tsx`, `.cts`, `.mts`, `.d.ts` |  | `.d.ts` is checked before `.ts`. |
-| `Vue` | code | `.vue` |  |  |
-| `Svelte` | code | `.svelte` |  |  |
-| `Swift` | code | `.swift` |  |  |
-| `Dart` | code | `.dart` |  |  |
-| `PHP` | code | `.php` |  |  |
-| `Ruby` | code | `.rb` | `Gemfile`, `Rakefile`, `Vagrantfile` |  |
-| `Python` | code | `.py` |  |  |
-| `Perl` | code | `.pl` |  | `.pl` is mapped to Perl, not Prolog. |
-| `Lua` | code | `.lua` |  |  |
-| `R` | code | `.r` |  |  |
-| `Julia` | code | `.jl` |  |  |
-| `Elixir` | code | `.ex`, `.exs` |  |  |
-| `Erlang` | code | `.erl`, `.hrl` |  |  |
-| `Gleam` | code | `.gleam` |  |  |
-| `Haskell` | code | `.hs` |  |  |
-| `OCaml` | code | `.ml`, `.mli` |  |  |
-| `F#` | code | `.fs`, `.fsx`, `.fsi` |  | `.fs` is mapped to F#, not Forth. |
-| `Scheme` | code | `.scm`, `.ss` |  |  |
-| `Common Lisp` | code | `.lisp`, `.cl` |  |  |
-| `Fortran` | code | `.f`, `.f90`, `.f95` |  |  |
-| `Ada` | code | `.adb`, `.ads` |  |  |
-| `Pascal` | code | `.pas` |  |  |
-| `COBOL` | code | `.cob`, `.cbl` |  |  |
-| `Visual Basic` | code | `.vb` |  |  |
-| `Shell` | code | `.sh`, `.bash`, `.zsh`, `.fish` |  |  |
-| `PowerShell` | code | `.ps1`, `.psm1` |  |  |
-| `Batch` | code | `.bat`, `.cmd` |  |  |
-| `HTML` | code | `.html`, `.htm` |  |  |
-| `CSS` | code | `.css` |  |  |
-| `SCSS` | code | `.scss` |  |  |
-| `Sass` | code | `.sass` |  |  |
-| `Less` | code | `.less` |  |  |
-| `GraphQL` | code | `.graphql`, `.gql` |  |  |
-| `Protocol Buffers` | code | `.proto` |  |  |
-| `Terraform` | code | `.tf`, `.tfvars` |  |  |
-| `Nix` | code | `.nix` |  |  |
-| `HCL` | code | `.hcl` |  |  |
-| `Solidity` | code | `.sol` |  |  |
-| `Dockerfile` | code |  | `Dockerfile`, `Containerfile` |  |
-| `Makefile` | code |  | `Makefile`, `GNUmakefile` |  |
-| `CMake` | code |  | `CMakeLists.txt` |  |
-| `Procfile` | code |  | `Procfile` |  |
-| `JSON` | data | `.json` |  |  |
-| `YAML` | data | `.yaml`, `.yml` |  |  |
-| `TOML` | data | `.toml` |  |  |
-| `XML` | data | `.xml` |  |  |
-| `INI` | data | `.ini`, `.cfg` |  |  |
-| `CSV` | data | `.csv` |  |  |
-| `SQL` | data | `.sql` |  |  |
-| `Markdown` | docs | `.md` |  |  |
-| `reStructuredText` | docs | `.rst` |  |  |
-| `LaTeX` | docs | `.tex` |  |  |
-| `AsciiDoc` | docs | `.adoc`, `.asciidoc` |  |  |
-| `Org` | docs | `.org` |  |  |
+and update the table in `docs/LANGUAGES.md`. A test keeps that table in sync
+with the registry.
 
 ## Warning registry
 
@@ -357,4 +278,4 @@ Important files are matched against the explicit `RepositoryMetadataAnalyzer.IMP
 python -m pytest tests/test_vantex -q
 ```
 
-`tests/test_documentation_examples.py` discovers every fenced `python` block in `README.md` and `docs/VANTEX.md` and runs each one as a subprocess, so runnable examples stay executable. It also checks that the language, section and warning tables above stay in sync with their registries.
+`tests/test_documentation_examples.py` discovers every fenced `python` block in `README.md` and `docs/VANTEX.md` and runs each one as a subprocess, so runnable examples stay executable. It also checks that the language table in `docs/LANGUAGES.md` and the section and warning tables in this file stay in sync with their registries.
