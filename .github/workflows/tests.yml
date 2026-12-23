@@ -101,6 +101,15 @@ jobs:
             "import queens_ga, project_updates, vantex; from vantex.cli import main"
           /tmp/vantex-wheel-env/bin/queens-ga --help
           /tmp/vantex-wheel-env/bin/vantex analyze --help
+          mkdir -p /tmp/vantex-wheel-sample
+          printf "print('hi')\n" > /tmp/vantex-wheel-sample/main.py
+          printf "# Sample\n" > /tmp/vantex-wheel-sample/README.md
+          /tmp/vantex-wheel-env/bin/python -m vantex analyze \
+            /tmp/vantex-wheel-sample --format json > /tmp/vantex-wheel-report.json
+          /tmp/vantex-wheel-env/bin/python -c \
+            "import json; d=json.load(open('/tmp/vantex-wheel-report.json')); assert d['summary']['files'] == 2 and d['summary']['warnings'] == 0"
+          /tmp/vantex-wheel-env/bin/vantex analyze \
+            /tmp/vantex-wheel-sample --level simple > /dev/null
 
       - name: Verify tests are not packaged
         run: |
