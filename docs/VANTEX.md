@@ -20,6 +20,8 @@ VANTEX currently implements repository discovery, structural metadata analysis, 
 
 VANTEX is self-contained: neither `src/vantex` nor `tests/test_vantex` imports `queens_ga` or `project_updates`, and VANTEX tests use only temporary paths rather than the surrounding repository layout. These invariants are checked by `tests/test_vantex_independence.py` so VANTEX can be split into its own repository when approved.
 
+The current runtime architecture and guardrails are documented in [ARCHITECTURE.md](ARCHITECTURE.md). Support levels are intentionally explicit: **detected** means the filename/extension matched the curated language registry (`docs/LANGUAGES.md`); **deep static analysis** currently means Python-only AST analysis (import inventory, import cycles, branching complexity). Detection is not the same as analysis.
+
 ## Installation
 
 From the repository root:
