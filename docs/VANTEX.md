@@ -23,15 +23,16 @@ VANTEX currently implements repository discovery, structural metadata analysis, 
 From the repository root:
 
 ```bash
-python -m pip install -e ".[dev]"
+python -m pip install .           # user install
+python -m pip install -e ".[dev]" # editable development install with tests
 ```
 
-No external runtime dependencies are required.
+No external runtime dependencies are required. Installing the package declares the `vantex` console command; `python -m vantex` works directly from the source tree without installing console scripts (useful if an existing editable environment is stale).
 
 ## Command line
 
 ```bash
-vantex analyze .                  # standard report to stdout
+vantex analyze .                  # standard report to stdout (after install)
 python -m vantex analyze .        # equivalent module invocation
 vantex analyze . --level simple   # short version for non-technical users
 vantex analyze . --level medium   # standard + import summary
