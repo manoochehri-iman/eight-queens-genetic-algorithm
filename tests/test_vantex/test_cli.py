@@ -36,14 +36,18 @@ def test_build_report_contains_documented_sections(tmp_path: Path) -> None:
     assert "## Warnings" in report
 
 
-def test_build_report_prints_unchanged_warning_text(tmp_path: Path) -> None:
+def test_build_report_separates_warnings_from_skipped_items(
+    tmp_path: Path,
+) -> None:
     (tmp_path / ".coverage").write_text("data", encoding="utf-8")
     (tmp_path / "main.py").write_text("", encoding="utf-8")
 
     report = build_report(RepositoryDiscovery().discover(tmp_path))
 
-    assert "- Warnings: 1" in report
-    assert "- Ignored file skipped: .coverage" in report
+    assert "- Warnings: 0" in report
+    assert "- Skipped items: 1" in report
+    assert "## Warnings\n\n_None._\n" in report
+    assert "- Ignored file skipped: .coverage" not in report
 
 
 def test_build_report_is_deterministic(tmp_path: Path) -> None:
