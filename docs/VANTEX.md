@@ -43,6 +43,15 @@ vantex analyze . -o report.md     # write it to a file
 
 `--format json` emits one JSON object keyed by the selected section names, with the same contents and level filtering as the Markdown report. Warnings include `code`, `path`, `severity` and `message`. The Python equivalent is `build_json_report(snapshot, sections_for("medium"))` from `vantex.reporting`.
 
+Exit codes are the same for `vantex` and `python -m vantex`:
+
+| Code | Meaning |
+|---|---|
+| `0` | Success: report printed to stdout or written to `--output` |
+| `2` | User error: invalid arguments, missing or non-directory path, or unwritable `--output` |
+
+User errors print a short diagnostic to stderr and no Python traceback. The Python API `vantex.cli.main(argv)` returns the same code.
+
 The report is deterministic: files, directories, depth, size, important/test/documentation files, code and data/docs counts, and the sorted discovery warnings. Abridged real output from this repository on 2026-12-23:
 
 ```text
