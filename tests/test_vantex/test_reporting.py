@@ -145,6 +145,46 @@ def test_build_context_runs_python_analysis_when_requested(
     assert context.import_report.python_files == ("main.py",)
 
 
+def test_build_context_runs_python_analysis_for_unknown_custom_sections(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    (tmp_path / "main.py").write_text("import os\n", encoding="utf-8")
+    snapshot = RepositoryDiscovery().discover(tmp_path)
+    calls = {"imports": 0, "structure": 0}
+
+    real_import = reporting.ImportAnalyzer.analyze
+    real_structure = reporting.StructureAnalyzer.analyze
+
+    def track_import(self: reporting.ImportAnalyzer, snapshot_arg: object) -> object:
+        calls["imports"] += 1
+        return real_import(self, snapshot_arg)
+
+    def track_structure(
+        self: reporting.StructureAnalyzer,
+        snapshot_arg: object,
+        import_report: object = None,
+    ) -> object:
+        calls["structure"] += 1
+        return real_structure(self, snapshot_arg, import_report)
+
+    monkeypatch.setattr(reporting.ImportAnalyzer, "analyze", track_import)
+    monkeypatch.setattr(reporting.StructureAnalyzer, "analyze", track_structure)
+
+    custom = SectionDefinition(
+        "custom_imports",
+        "Custom imports",
+        lambda context: [f"- imports: {len(context.import_report.imports)}"],
+        lambda context: {"imports": len(context.import_report.imports)},
+    )
+    report = build_report(snapshot, (custom,))
+    payload = json.loads(build_json_report(snapshot, (custom,)))
+
+    assert calls == {"imports": 2, "structure": 2}
+    assert "- imports: 1" in report
+    assert payload["custom_imports"] == {"imports": 1}
+
+
 def test_default_sections_produce_expected_titles(tmp_path: Path) -> None:
     snapshot = RepositoryDiscovery().discover(tmp_path)
 
