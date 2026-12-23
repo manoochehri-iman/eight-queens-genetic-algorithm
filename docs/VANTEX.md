@@ -4,7 +4,7 @@ VANTEX is a repository-analysis toolkit inside this project. It reads a local di
 
 ## Current status
 
-VANTEX currently implements repository discovery, structural metadata analysis, a curated language registry, registry-driven report sections for four audiences, a standard-library-only Python import inventory, and static structural signals (import cycles and branching complexity). Security analysis, sandboxing, remediation and advanced reporting are **not** implemented.
+VANTEX currently implements repository discovery, structural metadata analysis, a curated language registry, registry-driven report sections for four audiences, a standard-library-only Python import inventory, and static structural signals (import cycles and branching complexity). Import inventory and structural signals are **Python-only**: they parse `.py` files with `ast` and do not inspect imports or structure in other languages. Security analysis, sandboxing, remediation and advanced reporting are **not** implemented.
 
 | Capability | Status |
 |---|---|
@@ -13,7 +13,7 @@ VANTEX currently implements repository discovery, structural metadata analysis, 
 | Language registry | Implemented |
 | Report sections and audience levels | Implemented |
 | Python import inventory | Implemented |
-| Static structural signals (import cycles, branching complexity) | Implemented |
+| Static structural signals for Python (import cycles, branching complexity) | Implemented |
 | Static linters, security, sandboxing, remediation, advanced reporting | Not implemented |
 
 `vantex analyze <path>` exposes these capabilities, with `--level simple`, `--level standard` (default), `--level medium` and `--level advanced`. The same data is available through the Python API as immutable dataclasses.
@@ -61,13 +61,13 @@ The report is deterministic: files, directories, depth, size, important/test/doc
 
 ## Summary
 
-- Files: 57
+- Files: 59
 - Directories: 14
 - Maximum depth: 3
 - Important files: 4
-- Test files: 22
+- Test files: 24
 - Documentation files: 2
-- Detected files: 54
+- Detected files: 56
 - Undetected files: 3
 - Warnings: 20
 
@@ -75,15 +75,15 @@ The report is deterministic: files, directories, depth, size, important/test/doc
 
 | Language | Files | Percentage |
 |---|---:|---:|
-| Python | 50 | 92.59% |
+| Python | 52 | 92.86% |
 
 ## Data & docs
 
 | Language | Files | Percentage |
 |---|---:|---:|
-| Markdown | 2 | 3.7% |
-| TOML | 1 | 1.85% |
-| YAML | 1 | 1.85% |
+| Markdown | 2 | 3.57% |
+| TOML | 1 | 1.79% |
+| YAML | 1 | 1.79% |
 ```
 
 The counts reflect that snapshot and change as the repository changes.
@@ -257,7 +257,7 @@ One core, four audiences. Use `vantex analyze . --level <level>`:
 | Non-technical people | `simple` | A plain-language snapshot (main language, test/doc counts), languages and one-line skipped-item counts; no file lists or raw warning paths |
 | Junior | `standard` | The full default report, including file lists |
 | Medium | `medium` or API | The standard report plus a Python import summary (counts and top-level external packages, no full edge list) |
-| Senior | `advanced` or API | Everything above, plus the full internal import edges, external package list, import cycles and branching-complexity hotspots |
+| Senior | `advanced` or API | Everything above, plus the full internal import edges, external package list, Python import cycles and branching-complexity hotspots |
 
 `standard` is the default, so the existing report output is unchanged. The Python API (`ImportAnalyzer().analyze(snapshot)`) returns the same import data for tooling and tests.
 
@@ -321,8 +321,8 @@ Important files are matched against the explicit `RepositoryMetadataAnalyzer.IMP
 - Unreadable directories and files are skipped and recorded in `RepositorySnapshot.warnings`; they are not included in `files`. A snapshot can still be incomplete, but never silently.
 - Ignored directories (including `build` and `dist`), symlinks, `.pyc` files and custom-ignored files are excluded, but each skipped path is recorded in `warnings`; a symlinked directory is reported with code `symlinked-directory` and the message `Symlinked directory skipped`. Custom ignore patterns are merged with the defaults and cannot unignore a default name, so generated output or a dependency directory under a default name will not be discovered — check the warnings.
 - Language detection is a deterministic registry lookup, not content analysis. `languages` contains only `code` entries; `data_and_docs` contains `data` and `docs` entries such as JSON, YAML, TOML and Markdown. Ambiguous extensions such as `.h` → C, `.m` → Objective-C, `.pl` → Perl and `.v` → V use a single fixed mapping recorded in the registry. `Dockerfile`/`Containerfile` names are matched case-insensitively with an exact basename or a dot-separated suffix (for example `Dockerfile.prod`), so `DockerfileHelper.java` is detected as Java, not Dockerfile. Percentages are computed over all detected files and rounded per entry, so they do not always sum to exactly 100%.
-- Python import analysis uses the standard-library `ast`, not runtime imports. An import is internal when its longest matching module prefix is a local Python file; a `src/` prefix is stripped, and `from . import x` resolves against the containing package. Files that cannot be parsed are listed in `ImportReport.unparsed_files` and do not abort the analysis. Detection is static and does not prove that a dependency is actually used.
-- `StructureAnalyzer` reports static import cycles and a simple branching score (1 + decision nodes, boolean operands, comprehension filters and `match_case` branches, excluding nested function/class bodies). It is not a cyclomatic-complexity standard, a linter, or a quality judgement; dynamic imports are not followed, and files that cannot be parsed are skipped. `complexity_limit` must be a non-negative `int`.
+- Python import analysis uses the standard-library `ast`, not runtime imports. Only `.py` files are analyzed; imports and structure in other languages are not inspected. An import is internal when its longest matching module prefix is a local Python file; a `src/` prefix is stripped, and `from . import x` resolves against the containing package. Files that cannot be parsed are listed in `ImportReport.unparsed_files` and do not abort the analysis. Detection is static and does not prove that a dependency is actually used.
+- `StructureAnalyzer` reports static import cycles and a simple branching score (1 + decision nodes, boolean operands, comprehension filters and `match_case` branches, excluding nested function/class bodies) over `.py` files only. It is not a cyclomatic-complexity standard, a linter, or a quality judgement; dynamic imports are not followed, and files that cannot be parsed are skipped. `complexity_limit` must be a non-negative `int`.
 - `RepositoryMetadataAnalyzer` requires a `RepositorySnapshot` and a non-negative integer `largest_files_limit`; invalid inputs raise `TypeError` or `ValueError`.
 
 ## Running the tests
@@ -330,3 +330,5 @@ Important files are matched against the explicit `RepositoryMetadataAnalyzer.IMP
 ```bash
 python -m pytest tests/test_vantex -q
 ```
+
+`tests/test_documentation_examples.py` discovers every fenced `python` block in `README.md` and `docs/VANTEX.md` and runs each one as a subprocess, so runnable examples stay executable. It also checks that the language, section and warning tables above stay in sync with their registries.
