@@ -43,7 +43,7 @@ def test_python_examples_run(document: str, index: int) -> None:
 
 
 def test_language_registry_table_is_in_sync() -> None:
-    text = (REPOSITORY_ROOT / "docs/VANTEX.md").read_text(
+    text = (REPOSITORY_ROOT / "docs/LANGUAGES.md").read_text(
         encoding="utf-8"
     )
     pattern = re.compile(
