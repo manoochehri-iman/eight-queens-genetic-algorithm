@@ -69,7 +69,8 @@ The report is deterministic: files, directories, depth, size, important/test/doc
 - Documentation files: 2
 - Detected files: 56
 - Undetected files: 3
-- Warnings: 20
+- Warnings: 0
+- Skipped items: 20
 
 ## Languages
 
@@ -235,18 +236,20 @@ in sync.
 
 ## Warning registry
 
-Every skipped or unreadable path produces a `DiscoveryWarning` with a stable `code`, the relative `path`, an optional `detail`, and a `message` rendered from `WARNING_REGISTRY`. The printed text is unchanged; the code is the durable contract, so filtering never depends on prose.
+Every skipped or unreadable path produces a `DiscoveryWarning` with a stable `code`, the relative `path`, an optional `detail`, and a `message` rendered from `WARNING_REGISTRY`. The printed text is unchanged; the code is the durable contract, so filtering never depends on prose. Severity (`WarningSeverity.INFO` or `WarningSeverity.WARNING`) is derived from the registry: expected skips are `info`, while unreadable paths are `warning` because the snapshot is incomplete.
 
 | Code | Message template | Severity |
 |---|---|---|
 | `unreadable-directory` | `Unreadable directory skipped: {path}` | warning |
-| `symlinked-directory` | `Symlinked directory skipped: {path}` | warning |
-| `ignored-directory` | `Ignored directory skipped: {path}` | warning |
-| `ignored-file` | `Ignored file skipped: {path}` | warning |
-| `non-regular-file` | `Non-regular file skipped: {path}` | warning |
+| `symlinked-directory` | `Symlinked directory skipped: {path}` | info |
+| `ignored-directory` | `Ignored directory skipped: {path}` | info |
+| `ignored-file` | `Ignored file skipped: {path}` | info |
+| `non-regular-file` | `Non-regular file skipped: {path}` | info |
 | `unreadable-file` | `Unreadable file skipped: {path} ({detail})` | warning |
 
-Adding a new warning means one registry row plus the call site that emits it; no CLI, test or downstream consumer has to change. Severity is data in the registry, not a field on the warning, so changing or adding a classification later is also a one-row edit. A test keeps this table in sync with `WarningCode`.
+In `standard`, `medium` and `advanced`, the summary reports `- Warnings: <warning count>` and `- Skipped items: <info count>`; `## Warnings` lists only `warning`-severity entries (`_None._` when there are none). In JSON, `summary.warnings` and `summary.skipped_items` carry those counts, while `warnings[]` keeps every entry with its `code`, `path`, `severity` and `message` for auditing. A clean repository therefore reports `Warnings: 0` and `Skipped items: N`. The `simple` level keeps its grouped skipped-item counts.
+
+Adding a new warning means one registry row plus the call site that emits it; no CLI, test or downstream consumer has to change. Severity is data in the registry, not a field on the warning, so changing or adding a classification later is also a one-row edit. A test keeps this table in sync with `WarningCode` and checks the severity map.
 
 ## Report levels
 
@@ -259,7 +262,7 @@ One core, four audiences. Use `vantex analyze . --level <level>`:
 | Medium | `medium` or API | The standard report plus a Python import summary (counts and top-level external packages, no full edge list) |
 | Senior | `advanced` or API | Everything above, plus the full internal import edges, external package list, Python import cycles and branching-complexity hotspots |
 
-`standard` is the default, so the existing report output is unchanged. The Python API (`ImportAnalyzer().analyze(snapshot)`) returns the same import data for tooling and tests.
+`standard` is the default, so the warning/skipped-item counts and the warning-only `## Warnings` section appear in the default report. The Python API (`ImportAnalyzer().analyze(snapshot)`) returns the same import data for tooling and tests.
 
 For `simple`, the profile sentences and grouped warning counts are derived only from detected file counts and `DiscoveryWarning.code`; no interpretation or quality judgement is added. In JSON the same data appears under `plain_profile` and `plain_warnings` (`ignored_items_skipped`, `other_items_skipped`), while the raw warning list remains under `warnings` in the other levels.
 
@@ -318,7 +321,7 @@ Important files are matched against the explicit `RepositoryMetadataAnalyzer.IMP
 
 ## Known limitations
 
-- Unreadable directories and files are skipped and recorded in `RepositorySnapshot.warnings`; they are not included in `files`. A snapshot can still be incomplete, but never silently.
+- Unreadable directories and files are skipped and recorded in `RepositorySnapshot.warnings` with `warning` severity; they are not included in `files`. A snapshot can still be incomplete, but never silently.
 - Ignored directories (including `build` and `dist`), symlinks, `.pyc` files and custom-ignored files are excluded, but each skipped path is recorded in `warnings`; a symlinked directory is reported with code `symlinked-directory` and the message `Symlinked directory skipped`. Custom ignore patterns are merged with the defaults and cannot unignore a default name, so generated output or a dependency directory under a default name will not be discovered — check the warnings.
 - Language detection is a deterministic registry lookup, not content analysis. `languages` contains only `code` entries; `data_and_docs` contains `data` and `docs` entries such as JSON, YAML, TOML and Markdown. Ambiguous extensions such as `.h` → C, `.m` → Objective-C, `.pl` → Perl and `.v` → V use a single fixed mapping recorded in the registry. `Dockerfile`/`Containerfile` names are matched case-insensitively with an exact basename or a dot-separated suffix (for example `Dockerfile.prod`), so `DockerfileHelper.java` is detected as Java, not Dockerfile. Percentages are computed over all detected files and rounded per entry, so they do not always sum to exactly 100%.
 - Python import analysis uses the standard-library `ast`, not runtime imports. Only `.py` files are analyzed; imports and structure in other languages are not inspected. An import is internal when its longest matching module prefix is a local Python file; a `src/` prefix is stripped, and `from . import x` resolves against the containing package. Files that cannot be parsed are listed in `ImportReport.unparsed_files` and do not abort the analysis. Detection is static and does not prove that a dependency is actually used.
