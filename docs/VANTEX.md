@@ -41,6 +41,8 @@ vantex analyze . --level medium   # standard + import summary
 vantex analyze . --level advanced # imports, cycles and branching complexity
 vantex analyze . --format json    # machine-readable output (any level)
 vantex analyze . -o report.md     # write it to a file
+vantex analyze . --include-dir build --include-dir dist
+                                  # scan named default-ignored directories
 ```
 
 `--format json` emits one JSON object whose first key is `"schema_version"` (integer `1`), followed by the selected section names, with the same contents and level filtering as the Markdown report. Warnings include `code`, `path`, `severity` and `message`. The Python equivalent is `build_json_report(snapshot, sections_for("medium"))` from `vantex.reporting`.
@@ -147,6 +149,21 @@ snapshot = discovery.discover(Path("."))
 ```
 
 Custom sets **extend** the defaults; they never remove them. Passing an empty set still keeps the defaults. Files ending in `.pyc` and directories ending in `.egg-info` are always ignored.
+
+### Including default-ignored directories
+
+`include_directories` removes named defaults from `DEFAULT_IGNORED_DIRECTORIES` for one `RepositoryDiscovery` instance. The CLI exposes this as repeatable `--include-dir NAME`, where `NAME` is a directory basename such as `build` or `dist` (not a path or a glob). An explicit `ignored_directories` set passed by the caller still wins over `include_directories`; unknown names raise `ValueError` (exit code `2` on the CLI, with a short stderr diagnostic and no traceback). Symlinks, `.pyc` files, `.egg-info` suffixes and `DEFAULT_IGNORED_FILES` remain skipped, and nested ignored directories inside an included directory still produce `info`-severity skips.
+
+```python
+from pathlib import Path
+
+from vantex.repository.discovery import RepositoryDiscovery
+
+discovery = RepositoryDiscovery(include_directories={"build", "dist"})
+snapshot = discovery.discover(Path("."))
+```
+
+The matching CLI invocation is `vantex analyze . --include-dir build --include-dir dist`.
 
 ## Language registry
 
@@ -328,7 +345,7 @@ Important files are matched against the explicit `RepositoryMetadataAnalyzer.IMP
 ## Known limitations
 
 - Unreadable directories and files are skipped and recorded in `RepositorySnapshot.warnings` with `warning` severity; they are not included in `files`. A snapshot can still be incomplete, but never silently.
-- Ignored directories (including `build` and `dist`), symlinks, `.pyc` files and custom-ignored files are excluded, but each skipped path is recorded in `warnings`; a symlinked directory is reported with code `symlinked-directory` and the message `Symlinked directory skipped`. Custom ignore patterns are merged with the defaults and cannot unignore a default name, so generated output or a dependency directory under a default name will not be discovered — check the warnings.
+- Ignored directories (including `build` and `dist`), symlinks, `.pyc` files and custom-ignored files are excluded, but each skipped path is recorded in `warnings` with `info` severity; a symlinked directory is reported with code `symlinked-directory` and the message `Symlinked directory skipped`. Custom ignore patterns are merged with the defaults and cannot unignore a default name; use `include_directories` or `--include-dir NAME` to scan a named default-ignored directory on purpose, while explicit `ignored_directories` still take precedence. `.egg-info` suffixes, `.pyc` files and symlinks are still skipped inside an included directory.
 - Language detection is a deterministic registry lookup, not content analysis. `languages` contains only `code` entries; `data_and_docs` contains `data` and `docs` entries such as JSON, YAML, TOML and Markdown. Ambiguous extensions such as `.h` → C, `.m` → Objective-C, `.pl` → Perl and `.v` → V use a single fixed mapping recorded in the registry. `Dockerfile`/`Containerfile` names are matched case-insensitively with an exact basename or a dot-separated suffix (for example `Dockerfile.prod`), so `DockerfileHelper.java` is detected as Java, not Dockerfile. Percentages are computed over all detected files and rounded per entry, so they do not always sum to exactly 100%.
 - Python import analysis uses the standard-library `ast`, not runtime imports. Only `.py` files are analyzed; imports and structure in other languages are not inspected. An import is internal when its longest matching module prefix is a local Python file; a `src/` prefix is stripped, and `from . import x` resolves against the containing package. Files that cannot be parsed are listed in `ImportReport.unparsed_files` and do not abort the analysis. Detection is static and does not prove that a dependency is actually used.
 - `StructureAnalyzer` reports static import cycles and a simple branching score (1 + decision nodes, boolean operands, comprehension filters and `match_case` branches, excluding nested function/class bodies) over `.py` files only. It is not a cyclomatic-complexity standard, a linter, or a quality judgement; dynamic imports are not followed, and files that cannot be parsed are skipped. `complexity_limit` must be a non-negative `int`.
