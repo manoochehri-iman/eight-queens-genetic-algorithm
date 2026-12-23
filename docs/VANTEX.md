@@ -18,6 +18,8 @@ VANTEX currently implements repository discovery, structural metadata analysis, 
 
 `vantex analyze <path>` exposes these capabilities, with `--level simple`, `--level standard` (default), `--level medium` and `--level advanced`. The same data is available through the Python API as immutable dataclasses.
 
+VANTEX is self-contained: neither `src/vantex` nor `tests/test_vantex` imports `queens_ga` or `project_updates`, and VANTEX tests use only temporary paths rather than the surrounding repository layout. These invariants are checked by `tests/test_vantex_independence.py` so VANTEX can be split into its own repository when approved.
+
 ## Installation
 
 From the repository root:
