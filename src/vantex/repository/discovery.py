@@ -140,12 +140,23 @@ class RepositoryDiscovery:
         self,
         ignored_directories: set[str] | None = None,
         ignored_files: set[str] | None = None,
+        include_directories: set[str] | None = None,
     ) -> None:
-        # Custom patterns extend the defaults; they never remove them.
+        # Custom ignores extend the defaults; include_directories removes
+        # named defaults for this discovery instance only. Explicit ignores
+        # passed by the caller always win over include_directories.
+        included = frozenset(include_directories or ())
+        unknown = included - self.DEFAULT_IGNORED_DIRECTORIES
+        if unknown:
+            raise ValueError(
+                "Unknown default-ignored directory names: "
+                + ", ".join(sorted(unknown))
+            )
+
+        self.include_directories = included
         self.ignored_directories = (
-            self.DEFAULT_IGNORED_DIRECTORIES
-            | frozenset(ignored_directories or ())
-        )
+            self.DEFAULT_IGNORED_DIRECTORIES - included
+        ) | frozenset(ignored_directories or ())
 
         self.ignored_files = (
             self.DEFAULT_IGNORED_FILES
