@@ -3,6 +3,7 @@ from pathlib import Path
 
 import pytest
 
+from vantex import reporting
 from vantex.reporting import (
     JSON_SCHEMA_VERSION,
     REPORT_FORMATS,
@@ -90,6 +91,58 @@ def test_report_levels_select_the_right_sections() -> None:
 def test_unknown_report_level_is_rejected() -> None:
     with pytest.raises(ValueError, match="Unknown report level"):
         sections_for("unknown")
+
+
+def test_build_context_skips_python_analysis_when_not_requested(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    (tmp_path / "main.py").write_text("import os\n", encoding="utf-8")
+    snapshot = RepositoryDiscovery().discover(tmp_path)
+
+    def fail(*_args: object, **_kwargs: object) -> object:
+        raise AssertionError("Python analysis must not run")
+
+    monkeypatch.setattr(reporting.ImportAnalyzer, "analyze", fail)
+    monkeypatch.setattr(reporting.StructureAnalyzer, "analyze", fail)
+
+    context = reporting._build_context(snapshot, sections_for("simple"))
+
+    assert context.import_report == reporting._empty_import_report()
+    assert context.structure_report == reporting._empty_structure_report()
+    assert context.language_report.total_files == 1
+
+
+def test_build_context_runs_python_analysis_when_requested(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    (tmp_path / "main.py").write_text("import os\n", encoding="utf-8")
+    snapshot = RepositoryDiscovery().discover(tmp_path)
+    calls = {"imports": 0, "structure": 0}
+
+    real_import = reporting.ImportAnalyzer.analyze
+    real_structure = reporting.StructureAnalyzer.analyze
+
+    def track_import(self: reporting.ImportAnalyzer, snapshot_arg: object) -> object:
+        calls["imports"] += 1
+        return real_import(self, snapshot_arg)
+
+    def track_structure(
+        self: reporting.StructureAnalyzer,
+        snapshot_arg: object,
+        import_report: object = None,
+    ) -> object:
+        calls["structure"] += 1
+        return real_structure(self, snapshot_arg, import_report)
+
+    monkeypatch.setattr(reporting.ImportAnalyzer, "analyze", track_import)
+    monkeypatch.setattr(reporting.StructureAnalyzer, "analyze", track_structure)
+
+    context = reporting._build_context(snapshot, sections_for("medium"))
+
+    assert calls == {"imports": 1, "structure": 1}
+    assert context.import_report.python_files == ("main.py",)
 
 
 def test_default_sections_produce_expected_titles(tmp_path: Path) -> None:
