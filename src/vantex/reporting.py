@@ -499,11 +499,20 @@ PYTHON_ANALYSIS_SECTION_NAMES = frozenset({
     "import_cycles",
     "branching_complexity",
 })
+NON_PYTHON_SECTION_NAMES = frozenset(
+    section.name
+    for section in SECTION_REGISTRY
+    if section.name not in PYTHON_ANALYSIS_SECTION_NAMES
+)
 
 
 def _needs_python_analysis(sections: Sequence[SectionDefinition]) -> bool:
+    # Known non-Python sections can skip AST work. Unknown/custom sections
+    # fall back to the conservative path so existing custom renderers keep the
+    # same context they received before demand-driven analysis existed.
     return any(
-        section.name in PYTHON_ANALYSIS_SECTION_NAMES for section in sections
+        section.name not in NON_PYTHON_SECTION_NAMES
+        for section in sections
     )
 
 
