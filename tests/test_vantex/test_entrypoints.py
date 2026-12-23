@@ -1,8 +1,8 @@
 import json
-import os
 import runpy
 import subprocess
 import sys
+import sysconfig
 from pathlib import Path
 
 import pytest
@@ -36,8 +36,8 @@ def run_module(
 
 
 def console_script() -> Path:
-    name = "vantex.exe" if os.name == "nt" else "vantex"
-    return Path(sys.executable).parent / name
+    name = "vantex.exe" if sys.platform == "win32" else "vantex"
+    return Path(sysconfig.get_path("scripts")) / name
 
 
 def run_console(
