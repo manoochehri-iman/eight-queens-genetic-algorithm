@@ -218,3 +218,53 @@ def test_main_reports_unwritable_output(tmp_path: Path) -> None:
     )
 
     assert exit_code == 2
+
+
+def test_include_dir_scans_named_default_directory(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture,
+) -> None:
+    build = tmp_path / "build"
+    build.mkdir()
+    (build / "generated.py").write_text("", encoding="utf-8")
+    (tmp_path / "main.py").write_text("", encoding="utf-8")
+
+    exit_code = main(
+        [
+            "analyze",
+            str(tmp_path),
+            "--include-dir",
+            "build",
+            "--format",
+            "json",
+        ]
+    )
+
+    payload = json.loads(capsys.readouterr().out)
+    assert exit_code == 0
+    assert payload["schema_version"] == 1
+    assert payload["summary"]["files"] == 2
+    assert payload["languages"] == [
+        {"language": "Python", "files": 2, "percentage": 100.0}
+    ]
+    assert not [
+        warning
+        for warning in payload["warnings"]
+        if warning["path"] == "build"
+    ]
+
+
+def test_main_rejects_unknown_include_dir(
+    tmp_path: Path,
+    capsys: pytest.CaptureFixture,
+) -> None:
+    create_repository(tmp_path)
+
+    exit_code = main(
+        ["analyze", str(tmp_path), "--include-dir", "src"]
+    )
+
+    assert exit_code == 2
+    assert "Unknown default-ignored directory names: src" in (
+        capsys.readouterr().err
+    )
