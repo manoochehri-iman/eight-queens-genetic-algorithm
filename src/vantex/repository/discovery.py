@@ -22,7 +22,7 @@ class WarningCode(str, Enum):
 class WarningSeverity(str, Enum):
     """Data-only classification; derived from the registry, never stored."""
 
-    NOTICE = "notice"
+    INFO = "info"
     WARNING = "warning"
 
 
@@ -31,12 +31,13 @@ class WarningDefinition:
     """One row in the warning registry: identity, prose and classification."""
 
     template: str
-    severity: WarningSeverity = WarningSeverity.WARNING
+    severity: WarningSeverity = WarningSeverity.INFO
 
 
 WARNING_REGISTRY: dict[WarningCode, WarningDefinition] = {
     WarningCode.UNREADABLE_DIRECTORY: WarningDefinition(
         "Unreadable directory skipped: {path}",
+        WarningSeverity.WARNING,
     ),
     WarningCode.SYMLINKED_DIRECTORY: WarningDefinition(
         "Symlinked directory skipped: {path}",
@@ -52,6 +53,7 @@ WARNING_REGISTRY: dict[WarningCode, WarningDefinition] = {
     ),
     WarningCode.UNREADABLE_FILE: WarningDefinition(
         "Unreadable file skipped: {path} ({detail})",
+        WarningSeverity.WARNING,
     ),
 }
 

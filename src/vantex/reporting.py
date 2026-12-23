@@ -10,8 +10,10 @@ from vantex.languages.detector import (
     LanguageReport,
 )
 from vantex.repository.discovery import (
+    DiscoveryWarning,
     RepositoryFile,
     RepositorySnapshot,
+    WarningSeverity,
 )
 from vantex.repository.metadata import (
     RepositoryMetadata,
@@ -164,7 +166,20 @@ def _render_plain_warnings(context: ReportContext) -> list[str]:
     return lines or ["_None._"]
 
 
+def _warning_counts(warnings: Sequence[DiscoveryWarning]) -> tuple[int, int]:
+    actual = sum(
+        warning.severity is WarningSeverity.WARNING
+        for warning in warnings
+    )
+    skipped = sum(
+        warning.severity is WarningSeverity.INFO
+        for warning in warnings
+    )
+    return actual, skipped
+
+
 def _render_summary(context: ReportContext) -> list[str]:
+    warnings, skipped = _warning_counts(context.snapshot.warnings)
     return [
         f"- Files: {context.snapshot.file_count}",
         f"- Directories: {context.metadata.directory_count}",
@@ -178,7 +193,8 @@ def _render_summary(context: ReportContext) -> list[str]:
         ),
         f"- Detected files: {context.language_report.detected_files}",
         f"- Undetected files: {context.language_report.undetected_files}",
-        f"- Warnings: {len(context.snapshot.warnings)}",
+        f"- Warnings: {warnings}",
+        f"- Skipped items: {skipped}",
     ]
 
 
@@ -203,9 +219,11 @@ def _render_documentation_files(context: ReportContext) -> list[str]:
 
 
 def _render_warnings(context: ReportContext) -> list[str]:
-    return [f"- {warning}" for warning in context.snapshot.warnings] or [
-        "_None._"
-    ]
+    return [
+        f"- {warning}"
+        for warning in context.snapshot.warnings
+        if warning.severity is WarningSeverity.WARNING
+    ] or ["_None._"]
 
 
 def _render_internal_imports(context: ReportContext) -> list[str]:
@@ -240,6 +258,7 @@ def _data_plain_summary(context: ReportContext) -> dict[str, int]:
 
 
 def _data_summary(context: ReportContext) -> dict[str, int]:
+    warnings, skipped = _warning_counts(context.snapshot.warnings)
     return {
         "files": context.snapshot.file_count,
         "directories": context.metadata.directory_count,
@@ -250,7 +269,8 @@ def _data_summary(context: ReportContext) -> dict[str, int]:
         "documentation_files": len(context.metadata.documentation_files),
         "detected_files": context.language_report.detected_files,
         "undetected_files": context.language_report.undetected_files,
-        "warnings": len(context.snapshot.warnings),
+        "warnings": warnings,
+        "skipped_items": skipped,
     }
 
 
