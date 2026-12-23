@@ -492,14 +492,56 @@ REPORT_FORMATS = ("markdown", "json")
 JSON_SCHEMA_VERSION = 1
 
 
-def _build_context(snapshot: RepositorySnapshot) -> ReportContext:
-    import_report = ImportAnalyzer().analyze(snapshot)
+PYTHON_ANALYSIS_SECTION_NAMES = frozenset({
+    "import_summary",
+    "internal_imports",
+    "external_packages",
+    "import_cycles",
+    "branching_complexity",
+})
+
+
+def _needs_python_analysis(sections: Sequence[SectionDefinition]) -> bool:
+    return any(
+        section.name in PYTHON_ANALYSIS_SECTION_NAMES for section in sections
+    )
+
+
+def _empty_import_report() -> ImportReport:
+    return ImportReport(
+        python_files=(),
+        imports=(),
+        external_modules=(),
+        unparsed_files=(),
+    )
+
+
+def _empty_structure_report() -> StructureReport:
+    return StructureReport(cycles=(), complexity_hotspots=())
+
+
+def _build_context(
+    snapshot: RepositorySnapshot,
+    sections: Sequence[SectionDefinition] = SECTION_REGISTRY,
+) -> ReportContext:
+    metadata = RepositoryMetadataAnalyzer().analyze(snapshot)
+    language_report = LanguageDetector().detect(snapshot)
+
+    if _needs_python_analysis(sections):
+        import_report = ImportAnalyzer().analyze(snapshot)
+        structure_report = StructureAnalyzer().analyze(
+            snapshot, import_report
+        )
+    else:
+        import_report = _empty_import_report()
+        structure_report = _empty_structure_report()
+
     return ReportContext(
         snapshot=snapshot,
-        metadata=RepositoryMetadataAnalyzer().analyze(snapshot),
-        language_report=LanguageDetector().detect(snapshot),
+        metadata=metadata,
+        language_report=language_report,
         import_report=import_report,
-        structure_report=StructureAnalyzer().analyze(snapshot, import_report),
+        structure_report=structure_report,
     )
 
 
@@ -509,7 +551,7 @@ def build_report(
 ) -> str:
     """Render a deterministic Markdown report from registered sections."""
 
-    context = _build_context(snapshot)
+    context = _build_context(snapshot, sections)
 
     lines = ["# VANTEX repository report", ""]
     for index, section in enumerate(sections):
@@ -527,7 +569,7 @@ def build_json_report(
 ) -> str:
     """Render the selected sections as deterministic machine-readable JSON."""
 
-    context = _build_context(snapshot)
+    context = _build_context(snapshot, sections)
     payload: dict[str, object] = {
         "schema_version": JSON_SCHEMA_VERSION,
     }
