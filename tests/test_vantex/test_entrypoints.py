@@ -78,7 +78,9 @@ def test_module_json_format_is_parseable(tmp_path: Path) -> None:
 
     assert result.returncode == 0
     assert result.stderr == ""
-    assert json.loads(result.stdout)["summary"]["files"] == 2
+    payload = json.loads(result.stdout)
+    assert payload["schema_version"] == 1
+    assert payload["summary"]["files"] == 2
 
 
 @pytest.mark.parametrize("level", REPORT_LEVELS)
