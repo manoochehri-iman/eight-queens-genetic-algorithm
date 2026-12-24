@@ -1,5 +1,7 @@
 # Eight Queens Genetic Algorithm
 
+> **VANTEX has moved:** VANTEX is now an independent product at [manoochehri-iman/vantex](https://github.com/manoochehri-iman/vantex). This repository is kept as a historical archive; see [docs/VANTEX.md](docs/VANTEX.md) for its original status and limitations.
+
 This repository contains three separate Python packages developed in one codebase: `queens_ga`, `project_updates`, and `vantex`. They are packaged together for now, but VANTEX does not import or depend on the other two.
 
 | Package | What it does | Entry point |
